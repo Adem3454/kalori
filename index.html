@@ -363,7 +363,7 @@ function profSheet(){
  else if(k==='supp')b=suppPrefView().replace(/^<h2>.*?<\/h2>/,'');
  else if(k==='notif')b=`<h2 style="margin-top:6px">Telefon bildirimleri</h2><small class="mute">Arkadaşın öğün eklediğinde, not ya da tepki bıraktığında uygulama kapalıyken de haber alırsın. Uygulamanın ana ekrana eklenmiş olması gerekir.</small><div class="row" style="margin:8px 0"><button class="btn sm" data-act="pushon">Aç</button><button class="btn ghost sm" data-act="pushoff">Kapat</button><button class="btn ghost sm" data-act="pushtest">Test et</button></div>${npView()}<label class="chk" style="margin-top:8px"><input type="checkbox" data-rem ${lsGet('rem_off')==='1'?'':'checked'}> Hatırlatıcıları göster (öğün eklemediysen, pazar günü haftalık özet)</label><label class="chk"><input type="checkbox" data-showon ${showOnline()?'checked':''}> Aktif olduğumu arkadaşlarım görsün (kapatırsan sen de onları aktif göremezsin)</label>`;
  else if(k==='look')b=`<div class="seg">${[['auto','Otomatik'],['light','Açık'],['dark','Koyu']].map(([x,t])=>`<button class="${(lsGet('theme')||'auto')===x?'on':''}" data-act="theme" data-id="${x}">${t}</button>`).join('')}</div><small class="mute">Otomatik, telefonunun ayarını izler.</small>`;
- else if(k==='data')b=`<button class="btn ghost" data-act="csv">Tüm öğünleri CSV olarak indir</button><small class="mute" style="display:block;margin:10px 0 16px">Verilerin Supabase'de duruyor. Haftalık otomatik yedek kurduysan ayrıca yedeklenir, kurmadıysan düzenli CSV almanı öneririm.</small><button class="link" style="color:var(--over);font-weight:500" data-act="delacc">Hesabımı ve verilerimi sil</button>`;
+ else if(k==='data')b=`${aiuView()}<button class="btn ghost" data-act="csv">Tüm öğünleri CSV olarak indir</button><small class="mute" style="display:block;margin:10px 0 16px">Verilerin Supabase'de duruyor. Haftalık otomatik yedek kurduysan ayrıca yedeklenir, kurmadıysan düzenli CSV almanı öneririm.</small><button class="link" style="color:var(--over);font-weight:500" data-act="delacc">Hesabımı ve verilerimi sil</button>`;
  else if(k==='calc')b=calcSheet();
  else if(k==='rec')b=recSheet();
  else if(k==='train')b=trainSheet();
@@ -493,7 +493,7 @@ app.addEventListener('click',async e=>{
  else if(a==='qrx'){const[mid,em]=id.split(':');floatEmoji(em,el);const r=await db.from('reactions').upsert({meal_id:mid,user_id:S.me.id,emoji:em},{onConflict:'meal_id,user_id'});
   if(r.error)toast(trErr(r.error.message));else{(S.myrx??={})[mid]=em;render()}}
  else if(a==='pday'){const[yy,mm2,dd]=id.split('-').map(Number),nd=new Date(yy,mm2-1,dd,12);S.wkDir=nd>S.day?1:-1;S.day=nd;S.fxRing=true;load()}
- else if(a==='ps'){S.ps=id;render();if(id==='health')loadHealth()}
+ else if(a==='ps'){S.ps=id;render();if(id==='health')loadHealth();if(id==='data')loadAiUsage()}
  else if(a==='psclose'){dismiss(()=>{S.ps=null;render()})}
  else if(a==='wquick'){const v=prompt('Bugünkü kilon (kg)?',S.body?.weight_kg||'');if(v===null)return;const kg=+String(v).replace(',','.');if(!(kg>=30&&kg<=300))return toast('Kilo 30-300 kg arasında olmalı.');saveWeight(kg)}
  else if(a==='rcopen'){S.rc={text:''};S.sheet=false;render()}
@@ -618,7 +618,7 @@ async function shrink(f,mx=1024){
  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.7));
  const b64=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result.split(',')[1]);fr.readAsDataURL(blob)});
  return{blob,b64,orig:f,url:URL.createObjectURL(blob)}}
-const VER='v33';
+const VER='v34';
 const mm=x=>{const f=v=>Math.round(x.grams*(+v||0)/100);return dt('cp')+'protein '+f(x.protein_per_100g)+' g '+dt('cc')+'karb. '+f(x.carbs_per_100g)+' g '+dt('cf')+'yağ '+f(x.fat_per_100g)+' g'};
 const im=x=>{const u=unitOf(x);return(u?`≈ ${Math.round(x.grams)} g, `:'')+Math.round(x.grams*(+x.kcal_per_100g||0)/100)+' kcal, '+mm(x)};
 function tot(){const it=S.ai.res.items,s=k=>it.reduce((a,x)=>a+x.grams*(+x[k]||0)/100,0);return{kcal:s('kcal_per_100g'),p:s('protein_per_100g'),c:s('carbs_per_100g'),f:s('fat_per_100g')}}
@@ -978,21 +978,21 @@ async function loadPend(){
  const l=await pendAll();l.sort((a,b)=>a.at<b.at?-1:1);l.forEach(x=>{x.url=URL.createObjectURL(x.blobs[0])});S.pend=l}
 async function pendAddFromAi(){
  const a=S.ai;a.note=document.querySelector('[name=note]')?.value||a.note||'';
- if((S.pend||[]).length>=10)return toast('En fazla 10 bekleyen fotoğraf saklanabilir. Önce bazılarını analiz et ya da sil.');
+ if((S.pend||[]).length>=15)return toast('En fazla 15 bekleyen fotoğraf saklanabilir. Bekleyenleri analiz et ya da sil (Bugün ekranındaki kart).');
  const d=new Date(S.day),n=new Date();d.setHours(n.getHours(),n.getMinutes());
  const pid='p_'+Date.now();
  try{await pendPut({id:pid,at:d.toISOString(),note:a.note,blobs:a.photos.map(p=>p.blob),status:'wait'});
   await loadPend();S.ai=null;S.tab='today';S.view=null;
   toast(navigator.onLine?'Fotoğraf eklendi, analiz arka planda yapılıyor.':'İnternet yok. Fotoğraf telefonda saklandı, bağlantı gelince analiz edilecek.');render();if(navigator.onLine)analyzePend(pid)}
  catch{toast('Fotoğraf saklanamadı (depolama dolu olabilir).')}}
-const pendClean=x=>({id:x.id,at:x.at,note:x.note,blobs:x.blobs,status:x.status,res:x.res,orig:x.orig});
+const pendClean=x=>({id:x.id,at:x.at,note:x.note,blobs:x.blobs,status:x.status,res:x.res,orig:x.orig,tries:x.tries||0});
 async function analyzePend(id){
- const x=(S.pend||[]).find(p=>p.id===id);if(!x||x.busy||!navigator.onLine)return;x.busy=true;render();
+ const x=(S.pend||[]).find(p=>p.id===id);if(!x||x.busy||!navigator.onLine)return;x.busy=true;x.tries=(x.tries||0)+1;pendPut(pendClean(x)).catch(()=>{});render();
  try{const imgs=(await Promise.all(x.blobs.map(blobB64))).filter(Boolean);if(!imgs.length)throw new Error('Fotoğraf okunamadı');
   const call=db.functions.invoke('analyze-meal',{body:{images:imgs,note:x.note||''}});
   const to=new Promise(r=>setTimeout(()=>r({data:{error:'Çok uzun sürdü, tekrar dene.'}}),60000));
   const{data}=await Promise.race([call,to]);
-  if(!data||data.error||!Array.isArray(data.items)){x.err=data?.error||'Analiz yapılamadı.';toast(x.err);x.busy=false;return render()}
+  if(!data||data.error||!Array.isArray(data.items)){x.err=data?.error||'Analiz yapılamadı.';x.code=data?.code||'';toast(x.err);x.busy=false;return render()}
   data.items=data.items.map(i=>({...i,grams:Math.max(0,+i.grams||0),kcal_per_100g:+i.kcal_per_100g||0}));
   x.res=data;x.orig=JSON.parse(JSON.stringify(data.items));x.status='ready';x.busy=false;
   x.err=null;await pendPut(pendClean(x));render();const nm=data.name||'öğün';toast('Analiz hazır: '+nm+'. Kontrol et.');
@@ -1292,7 +1292,7 @@ addEventListener('error',e=>reportErr(e.message));
 let apRun=false;
 async function autoPend(){
  if(apRun||!navigator.onLine)return;apRun=true;
- try{for(const x of [...(S.pend||[])]){if(x.status==='wait'&&!x.busy){await analyzePend(x.id);if(/limit/i.test(x.err||''))break;await new Promise(r=>setTimeout(r,800))}}}finally{apRun=false}}
+ try{for(const x of [...(S.pend||[])]){if(x.status==='wait'&&!x.busy&&(x.tries||0)<2){await analyzePend(x.id);if((x.code||'').startsWith('quota'))break;await new Promise(r=>setTimeout(r,800))}}}finally{apRun=false}}
 function calcSheet(){
  const pl=planOf();if(!pl)return'<div class="empty">Önce “Vücut bilgilerim” bölümünü doldur.</div>';
  const b=S.body,age=new Date().getFullYear()-b.birth_year,m=b.sex==='m',w=+b.weight_kg,h=+b.height_cm,af=1.2+.05*Math.min(pl.wk,7),fx=v=>String(v).replace('.',',');
@@ -1307,6 +1307,17 @@ function calcSheet(){
  <h2>4. Makrolar</h2><ul class="grp" style="padding:0 16px">${row('Protein',`${fx(pl.pk.toFixed(1))} g/kg × ${w} kg${pl.lifts?', ağırlık antrenmanı var':''}. Üst sınır kalorinin %35’i`,`${pl.p} g (%${pc(pl.p,4)})`)}${row('Yağ','kalorinin yaklaşık %27’si',`${pl.f} g (%${pc(pl.f,9)})`)}${row('Karbonhidrat','kalan kalori',`${pl.c} g (%${pc(pl.c,4)})`)}</ul>
  ${tr?.type?`<h2>5. Antrenman günü</h2><small class="mute">Ayrı hedef açık: bugün ${tr.type==='train'?'antrenman':'dinlenme'} günü, hedef ${tr.kcal} kcal. Haftalık ortalama ${pl.kcal} kcal.</small>`:''}
  <small class="mute" style="display:block;margin-top:14px">Yöntemler: BMR için Mifflin-St Jeor (1990), protein aralıkları için spor beslenmesi uzlaşı bildirileri (ISSN). Bu uygulama tıbbi tavsiye vermez.</small>`}
+/* ---------- v34: yapay zeka kullanımı ---------- */
+async function loadAiUsage(){
+ const t=new Date();t.setHours(0,0,0,0);
+ const{data,error}=await db.from('ai_log').select('kind,model,status').gte('at',t.toISOString());
+ S.aiu=error?{err:true}:{rows:data||[]};if(S.ps==='data')render()}
+function aiuView(){
+ const u=S.aiu;if(!u)return'';
+ if(u.err)return'<div class="card" style="margin-bottom:10px"><small class="mute">Kullanım kaydı henüz kurulu değil (update17.sql çalıştırılmalı).</small></div>';
+ const r=u.rows,ok=r.filter(x=>x.status===200).length,q=r.filter(x=>x.status===429).length,er=r.length-ok-q,by={};r.forEach(x=>{by[x.model]=(by[x.model]||0)+1});
+ return`<div class="card" style="margin-bottom:12px"><b>Yapay zeka kullanımın (bugün)</b><div class="macros"><div><b>${r.length}</b><small>istek</small></div><div><b>${ok}</b><small>başarılı</small></div><div><b>${q}</b><small>limit hatası</small></div><div><b>${er}</b><small>diğer hata</small></div></div>
+ <small class="mute" style="display:block;margin-top:8px">${Object.entries(by).map(([m,n])=>esc(m)+': '+n).join(', ')||'Bugün henüz istek yok.'}<br>Sayılar sadece senin istediğin işlemlerin. Ücretsiz kota tüm kullanıcılar için ortaktır.</small></div>`}
 let refreshing=false;
 async function refresh(){
  if(!S.me||refreshing||document.hidden||app.querySelector('.swc.open')||S.sheet||S.bc||S.ed||S.ps||S.rc||S.wr||S.story||S.ai||S.detail||S.zoom||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||''))return;
