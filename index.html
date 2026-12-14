@@ -407,15 +407,16 @@ function profileView(){
  <div class="macros"><div><b>${sn}</b><small>günlük seri</small></div><div><b>${dn}</b><small>kayıtlı gün (son 120 gün)</small></div>${b.weight_kg?`<div><b>${+b.weight_kg} kg</b><small>kilon</small></div>`:''}</div></div>
  <h2>Hedefim</h2>${planView()}
  <div class="row" style="margin:10px 0 4px;flex-wrap:wrap"><button class="btn sm" data-act="ps" data-id="body">Bilgilerimi düzenle</button><button class="btn ghost sm" data-act="wquick">Kilo ekle</button><button class="btn ghost sm" data-act="ps" data-id="calc">Nasıl hesaplandı?</button></div>
- <h2>Ayarlar</h2><div class="grp">${row('body','Vücut bilgilerim',b.height_cm?`${b.height_cm} cm, ${+b.weight_kg} kg`:'Henüz doldurulmadı')}${row('supp','Takviyelerim',(S.sp||[]).length?`${S.sp.length} seçili`:'Seçilmedi')}${row('notif','Bildirimler','Telefon bildirimi, türler, sessize alma')}${row('train','Antrenman günleri',(b.train_adj&&(b.train_days||[]).length)?`${b.train_days.length} gün, ayrı hedef açık`:'Kapalı')}${row('rec','Tariflerim',`${(S.rec||[]).length} tarif`)}${row('health','Apple Sağlık','Kilo ve adım aktarımı')}${row('look','Görünüm',tn)}${row('data','Verilerim','CSV indir, hesabı sil')}${row('about','Hakkında',`Sürüm ${VER}`)}</div>
+ <h2>Ayarlar</h2><div class="grp">${row('body','Vücut bilgilerim',b.height_cm?`${b.height_cm} cm, ${+b.weight_kg} kg`:'Henüz doldurulmadı')}${row('supp','Takviyelerim',(S.sp||[]).length?`${S.sp.length} seçili`:'Seçilmedi')}${row('notif','Bildirimler','Telefon bildirimi, türler, sessize alma')}${row('train','Antrenman günleri',(b.train_adj&&(b.train_days||[]).length)?`${b.train_days.length} gün, ayrı hedef açık`:'Kapalı')}${row('rec','Tariflerim',`${(S.rec||[]).length} tarif`)}${row('health','Apple Sağlık','Kilo ve adım aktarımı')}${row('ai','AI Durumu','Kota ve kullanılan model')}${row('look','Görünüm',tn)}${row('data','Verilerim','CSV indir, hesabı sil')}${row('about','Hakkında',`Sürüm ${VER}`)}</div>
  <button class="link" style="color:var(--over)" data-act="logout">Çıkış yap</button>`}
 function profSheet(){
- const k=S.ps,T={calc:'Hedef nasıl hesaplandı?',train:'Antrenman günleri',rec:'Tariflerim',health:'Apple Sağlık',body:'Vücut bilgilerim',supp:'Takviyelerim',notif:'Bildirimler',look:'Görünüm',data:'Verilerim',about:'Hakkında'}[k];let b='';
+ const k=S.ps,T={calc:'Hedef nasıl hesaplandı?',train:'Antrenman günleri',rec:'Tariflerim',health:'Apple Sağlık',body:'Vücut bilgilerim',supp:'Takviyelerim',notif:'Bildirimler',look:'Görünüm',data:'Verilerim',about:'Hakkında',ai:'AI Durumu'}[k];let b='';
  if(k==='body')b=`<div class="card">${bodyForm()}</div>`;
  else if(k==='supp')b=suppPrefView().replace(/^<h2>.*?<\/h2>/,'');
  else if(k==='notif')b=`<h2 style="margin-top:6px">Telefon bildirimleri</h2><small class="mute">Arkadaşın öğün eklediğinde, not ya da tepki bıraktığında uygulama kapalıyken de haber alırsın. Uygulamanın ana ekrana eklenmiş olması gerekir.</small><div class="row" style="margin:8px 0"><button class="btn sm" data-act="pushon">Aç</button><button class="btn ghost sm" data-act="pushoff">Kapat</button><button class="btn ghost sm" data-act="pushtest">Test et</button></div>${npView()}<label class="chk" style="margin-top:8px"><input type="checkbox" data-rem ${lsGet('rem_off')==='1'?'':'checked'}> Hatırlatıcıları göster (öğün eklemediysen, pazar günü haftalık özet)</label><label class="chk"><input type="checkbox" data-showon ${showOnline()?'checked':''}> Aktif olduğumu arkadaşlarım görsün (kapatırsan sen de onları aktif göremezsin)</label>`;
  else if(k==='look')b=`<div class="seg">${[['auto','Otomatik'],['light','Açık'],['dark','Koyu']].map(([x,t])=>`<button class="${(lsGet('theme')||'auto')===x?'on':''}" data-act="theme" data-id="${x}">${t}</button>`).join('')}</div><small class="mute">Otomatik, telefonunun ayarını izler.</small>`;
- else if(k==='data')b=`${aiuView()}<button class="btn ghost" data-act="csv">Tüm öğünleri CSV olarak indir</button><small class="mute" style="display:block;margin:10px 0 16px">Verilerin Supabase'de duruyor. Haftalık otomatik yedek kurduysan ayrıca yedeklenir, kurmadıysan düzenli CSV almanı öneririm.</small><button class="link" style="color:var(--over);font-weight:500" data-act="delacc">Hesabımı ve verilerimi sil</button>`;
+ else if(k==='ai')b=aiuView();
+ else if(k==='data')b=`<button class="btn ghost" data-act="csv">Tüm öğünleri CSV olarak indir</button><small class="mute" style="display:block;margin:10px 0 16px">Verilerin Supabase'de duruyor. Haftalık otomatik yedek kurduysan ayrıca yedeklenir, kurmadıysan düzenli CSV almanı öneririm.</small><button class="link" style="color:var(--over);font-weight:500" data-act="delacc">Hesabımı ve verilerimi sil</button>`;
  else if(k==='calc')b=calcSheet();
  else if(k==='rec')b=recSheet();
  else if(k==='train')b=trainSheet();
@@ -549,7 +550,7 @@ app.addEventListener('click',async e=>{
  else if(a==='qrx'){const[mid,em]=id.split(':');floatEmoji(em,el);const r=await db.from('reactions').upsert({meal_id:mid,user_id:S.me.id,emoji:em},{onConflict:'meal_id,user_id'});
   if(r.error)toast(trErr(r.error.message));else{(S.myrx??={})[mid]=em;el.parentElement.querySelectorAll('[data-act=qrx]').forEach(b=>b.style.cssText=b===el?'background:var(--acc);color:#fff':'');lastHtml=null;el.classList.remove('pop');el.offsetWidth;el.classList.add('pop')}}
  else if(a==='pday'){const[yy,mm2,dd]=id.split('-').map(Number),nd=new Date(yy,mm2-1,dd,12);S.wkDir=nd>S.day?1:-1;S.day=nd;S.fxRing=true;load()}
- else if(a==='ps'){S.ps=id;render();if(id==='health')loadHealth();if(id==='data')loadAiUsage()}
+ else if(a==='ps'){S.ps=id;render();if(id==='health')loadHealth();if(id==='ai'){S.aiu=null;loadAiUsage()}}
  else if(a==='psclose'){dismiss(()=>{S.ps=null;render()})}
  else if(a==='wquick'){const v=prompt('Bugünkü kilon (kg)?',S.body?.weight_kg||'');if(v===null)return;const kg=+String(v).replace(',','.');if(!(kg>=30&&kg<=300))return toast('Kilo 30-300 kg arasında olmalı.');saveWeight(kg)}
  else if(a==='rcopen'){S.rc={text:''};S.sheet=false;render()}
@@ -666,15 +667,15 @@ app.addEventListener('submit',async e=>{
 const th=m=>S.urls[m.photo_path]?`<img class="thumb" loading="lazy" decoding="async" src="${S.urls[m.photo_path]}" alt="">`:'';
 const FJ={recipe:.1,exact:.05,high:.15,medium:.25,low:.35};
 const PRE=[{name:'Zeytinyağı',chip:'Zeytinyağı 1 yk',unit:'yk',unit_g:14,grams:14,kcal_per_100g:884,protein_per_100g:0,carbs_per_100g:0,fat_per_100g:100},{name:'Ekmek',chip:'Ekmek 1 dilim',unit:'dilim',unit_g:30,grams:30,kcal_per_100g:265,protein_per_100g:9,carbs_per_100g:49,fat_per_100g:3},{name:'Sos/mayonez',chip:'Sos 1 yk',unit:'yk',unit_g:15,grams:15,kcal_per_100g:680,protein_per_100g:1,carbs_per_100g:1,fat_per_100g:75}];
-async function shrink(f,mx=1024){
+async function shrink(f,mx=1024,ql=.8){
  const bm=await createImageBitmap(f,{imageOrientation:'from-image'});
  const k=Math.min(1,mx/Math.max(bm.width,bm.height));
  const c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);
  c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
- const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.7));
+ const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',ql));
  const b64=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result.split(',')[1]);fr.readAsDataURL(blob)});
  return{blob,b64,orig:f,url:URL.createObjectURL(blob)}}
-const VER='v37';
+const VER='v38';
 const mm=x=>{const f=v=>Math.round(x.grams*(+v||0)/100);return dt('cp')+'protein '+f(x.protein_per_100g)+' g '+dt('cc')+'karb. '+f(x.carbs_per_100g)+' g '+dt('cf')+'yağ '+f(x.fat_per_100g)+' g'};
 const im=x=>{const u=unitOf(x);return(u?`≈ ${Math.round(x.grams)} g, `:'')+Math.round(x.grams*(+x.kcal_per_100g||0)/100)+' kcal, '+mm(x)};
 function tot(){const it=S.ai.res.items,s=k=>it.reduce((a,x)=>a+x.grams*(+x[k]||0)/100,0);return{kcal:s('kcal_per_100g'),p:s('protein_per_100g'),c:s('carbs_per_100g'),f:s('fat_per_100g')}}
@@ -708,7 +709,7 @@ async function saveAI0(){
  const a=S.ai,r=a.res,it=r.items.filter(x=>x.grams>0),t=tot(),p=a.photos[0];
  const sh=document.querySelector('[name=sh]').checked;
  let path=p?`${S.me.id}/${crypto.randomUUID()}.jpg`:null;
- const u=p?await db.storage.from('meal-photos').upload(path,p.blob,{contentType:'image/jpeg'}):{};
+ const u=p?await db.storage.from('meal-photos').upload(path,p.full||p.blob,{contentType:'image/jpeg'}):{};
  if(u.error){path=null;toast('Fotoğraf yüklenemedi, öğün fotoğrafsız kaydedildi.')}
  const d=new Date(S.day),n=new Date();d.setHours(n.getHours(),n.getMinutes());const when=a.at?new Date(a.at):d;
  const e=await ins({name:((document.querySelector('[name=mname]')?.value||r.name)||it.map(x=>x.name).join(', ')).slice(0,80),kcal:Math.round(t.kcal),protein:Math.round(t.p),carbs:Math.round(t.c),fat:Math.round(t.f),eaten_at:when.toISOString(),shared:sh,photo_path:path,items:it,meal_type:document.querySelector('[name=mt]').value,ai_items:a.orig||null,ai_model:r.model||null});
@@ -716,7 +717,7 @@ async function saveAI0(){
  if(a.pendId){await pendDel(a.pendId);await loadPend()}S.ai=null;S.stT=0;toast('Öğün kaydedildi.');if(p){const sv={f:p.orig};S.saved=sv;setTimeout(()=>{if(S.saved===sv){S.saved=null;render()}},25000)}load()}
 app.addEventListener('change',async e=>{
  if(!e.target.matches('[data-pick]'))return;const f=e.target.files[0];if(!f)return;
- try{const ph=await shrink(f);S.ai??={photos:[],note:'',res:null};
+ try{const ph=await shrink(f);const big=await shrink(f,2048,.8);ph.full=big.blob;URL.revokeObjectURL(big.url);S.ai??={photos:[],note:'',res:null};
   const n=document.querySelector('[name=note]');if(n)S.ai.note=n.value;
   S.ai.photos.push(ph);S.ai.res=null;S.sheet=false;render()}catch{toast('Fotoğraf okunamadı, tekrar dene.')}});
 app.addEventListener('input',e=>{const t=e.target;if(t.dataset.g!==undefined&&S.ai?.res){{const it=S.ai.res.items[+t.dataset.g],u=unitOf(it);it.grams=Math.max(0,(+t.value||0)*(u?u.g:1))}recalc()}});
@@ -1044,11 +1045,11 @@ async function pendAddFromAi(){
  if((S.pend||[]).length>=15)return toast('En fazla 15 bekleyen fotoğraf saklanabilir. Bekleyenleri analiz et ya da sil (Bugün ekranındaki kart).');
  const d=new Date(S.day),n=new Date();d.setHours(n.getHours(),n.getMinutes());
  const pid='p_'+Date.now();
- try{await pendPut({id:pid,at:d.toISOString(),note:a.note,blobs:a.photos.map(p=>p.blob),status:'wait'});
+ try{await pendPut({id:pid,at:d.toISOString(),note:a.note,blobs:a.photos.map(p=>p.blob),fulls:a.photos.map(p=>p.full||p.blob),status:'wait'});
   await loadPend();S.ai=null;S.tab='today';S.view=null;
   toast(navigator.onLine?'Fotoğraf eklendi, analiz arka planda yapılıyor.':'İnternet yok. Fotoğraf telefonda saklandı, bağlantı gelince analiz edilecek.');render();if(navigator.onLine)analyzePend(pid)}
  catch{toast('Fotoğraf saklanamadı (depolama dolu olabilir).')}}
-const pendClean=x=>({id:x.id,at:x.at,note:x.note,blobs:x.blobs,status:x.status,res:x.res,orig:x.orig,tries:x.tries||0,err:x.err,code:x.code});
+const pendClean=x=>({id:x.id,at:x.at,note:x.note,blobs:x.blobs,fulls:x.fulls,status:x.status,res:x.res,orig:x.orig,tries:x.tries||0,err:x.err,code:x.code});
 async function analyzePend(id){
  const x=(S.pend||[]).find(p=>p.id===id);if(!x||x.busy||!navigator.onLine)return;x.busy=true;x.tries=(x.tries||0)+1;pendPut(pendClean(x)).catch(()=>{});render();
  try{const imgs=(await Promise.all(x.blobs.map(blobB64))).filter(Boolean);if(!imgs.length)throw new Error('Fotoğraf okunamadı');
@@ -1069,7 +1070,7 @@ async function openPend(id){
  try{
   const x=(S.pend||[]).find(p=>p.id===id);if(!x)return;
   if(!x.res||!Array.isArray(x.res.items)){x.status='wait';x.res=null;await pendPut(pendClean(x));render();return toast('Analiz sonucu bulunamadı, tekrar analiz et.')}
-  const photos=[];for(const b of x.blobs||[]){const b64=await blobB64(b);if(b64)photos.push({blob:b,b64,orig:b,url:URL.createObjectURL(b)})}
+  const photos=[];for(const[i,b]of(x.blobs||[]).entries()){const b64=await blobB64(b),full=x.fulls?.[i]||b;if(b64)photos.push({blob:b,full,b64,orig:full,url:URL.createObjectURL(b)})}
   if(!photos.length)toast('Fotoğraf okunamadı, öğün fotoğrafsız kaydedilecek.');
   S.ai={photos,note:x.note||'',res:x.res,orig:x.orig,pendId:x.id,at:x.at};render()
  }catch(e){toast('Açılamadı: '+(e.message||e))}}
@@ -1384,14 +1385,16 @@ function calcSheet(){
 /* ---------- v34: yapay zeka kullanımı ---------- */
 async function loadAiUsage(){
  const t=new Date();t.setHours(0,0,0,0);
- const{data,error}=await db.from('ai_log').select('kind,model,status').gte('at',t.toISOString());
- S.aiu=error?{err:true}:{rows:data||[]};if(S.ps==='data')render()}
+ const{data,error}=await db.from('ai_log').select('kind,model,status,at').gte('at',t.toISOString()).order('at',{ascending:false});
+ S.aiu=error?{err:true}:{rows:data||[]};if(S.ps==='ai')render()}
 function aiuView(){
- const u=S.aiu;if(!u)return'';
- if(u.err)return'<div class="card" style="margin-bottom:10px"><small class="mute">Kullanım kaydı henüz kurulu değil (update17.sql çalıştırılmalı).</small></div>';
- const r=u.rows,ok=r.filter(x=>x.status===200).length,q=r.filter(x=>x.status===429).length,er=r.length-ok-q,by={};r.forEach(x=>{by[x.model]=(by[x.model]||0)+1});
- return`<div class="card" style="margin-bottom:12px"><b>Yapay zeka kullanımın (bugün)</b><div class="macros"><div><b>${r.length}</b><small>istek</small></div><div><b>${ok}</b><small>başarılı</small></div><div><b>${q}</b><small>limit hatası</small></div><div><b>${er}</b><small>diğer hata</small></div></div>
- <small class="mute" style="display:block;margin-top:8px">${Object.entries(by).map(([m,n])=>esc(m)+': '+n).join(', ')||'Bugün henüz istek yok.'}<br>Sayılar sadece senin istediğin işlemlerin. Ücretsiz kota tüm kullanıcılar için ortaktır.</small></div>`}
+ const u=S.aiu;if(!u)return'<div class="empty">Yükleniyor...</div>';
+ if(u.err)return'<div class="card"><small class="mute">Durum okunamadı. İnternetini kontrol et; sürerse update17.sql kurulu olmayabilir.</small></div>';
+ const r=u.rows,last=r[0],ok=r.find(x=>x.status===200),n=k=>r.filter(k).length;
+ const[t,d]=!last?['Bugün henüz istek yok','İlk analizde durum burada görünür.']:last.status===200?['Çalışıyor',`Son başarılı istek ${hm(last.at)}.`]:last.status===429?['Ücretsiz kota dolmuş görünüyor','Uygulama bozulmadı. Dakikalık sınırsa biraz sonra, günlük sınırsa sabah 10-11 civarı açılır. Elle ekleme ve barkod çalışmaya devam eder.']:['Son istek yanıt alamadı',`${hm(last.at)} itibarıyla. Biraz sonra tekrar dene.`];
+ return`<div class="card" role="status"><b>${t}</b><small style="display:block">${d}</small></div>
+ <div class="card" style="margin-top:10px">${ok?`<b>Son kullanılan model</b><small style="display:block">${esc(ok.model)}${/lite/.test(ok.model)?' (hafif model)':''}</small>`:''}<div class="macros"><div><b>${r.length}</b><small>istek</small></div><div><b>${n(x=>x.status===200)}</b><small>başarılı</small></div><div><b>${n(x=>x.status===429)}</b><small>limit hatası</small></div></div>
+ <small class="mute" style="display:block;margin-top:8px">Sadece bugünkü kendi isteklerin. Kota herkes için ortak; kalan hak Google’dan uygulamaya bildirilmiyor.</small></div>`}
 let refreshing=false;
 async function refresh(){
  if(!S.me||refreshing||document.hidden||app.querySelector('.swc.open')||S.sheet||S.bc||S.ed||S.ps||S.rc||S.wr||S.story||S.ai||S.detail||S.zoom||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||''))return;
