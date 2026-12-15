@@ -202,15 +202,15 @@ textarea{width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radi
 .lp>*{width:100%;max-width:340px;margin:0 auto;animation:ni .28s cubic-bezier(.2,.8,.2,1)}
 .lp .grp{margin:0 auto}.lp .prow{font-weight:600}
 :root{--rim:transparent;--sheen:transparent;--glow:0;--plusrim:rgba(255,255,255,.18)}
-:root[data-theme=dark]{--rim:rgba(255,255,255,.09);--sheen:rgba(255,255,255,.035);--glow:.55;--plusrim:rgba(255,255,255,.95)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--rim:rgba(255,255,255,.09);--sheen:rgba(255,255,255,.035);--glow:.55;--plusrim:rgba(255,255,255,.95)}}
+:root[data-theme=dark]{--rim:rgba(255,255,255,.09);--sheen:rgba(255,255,255,.035);--glow:.95;--plusrim:rgba(255,255,255,.95)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--rim:rgba(255,255,255,.09);--sheen:rgba(255,255,255,.035);--glow:.95;--plusrim:rgba(255,255,255,.95)}}
 .card{box-shadow:inset 0 1px 0 var(--rim);background-image:linear-gradient(var(--sheen),transparent 45%)}
 nav{box-shadow:inset 0 1px 0 var(--rim)}
 nav .plus{box-shadow:inset 0 1px 0 var(--plusrim),0 6px 16px rgba(20,35,31,.25)}
 .seg{position:relative}.seg button{position:relative;z-index:1;transition:color .25s}.seg button.on{background:transparent}
 .seg .pill{position:absolute;left:0;top:3px;bottom:3px;background:var(--card);border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.18),inset 0 1px 0 var(--rim);transition:transform .38s cubic-bezier(.3,1.35,.5,1),width .38s cubic-bezier(.3,1.35,.5,1)}
 .gw{position:relative;isolation:isolate}
-.gw::before{content:"";position:absolute;inset:-6px;z-index:-1;background:var(--gl,transparent);filter:blur(26px);opacity:var(--glow);border-radius:28px;pointer-events:none;transition:opacity .6s}
+.gw::before{content:"";position:absolute;inset:-14px;z-index:-1;background:var(--gl,transparent);filter:blur(30px);opacity:var(--glow);border-radius:28px;pointer-events:none;transition:opacity .6s}
 .gw .hero{margin:0;display:block}
 </style></head>
 <body><div id="app"><div class="boot" id="boot" role="status"><svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="28" fill="none" style="stroke:var(--soft)" stroke-width="8"/><path d="M36 8a28 28 0 0 1 24.2 14" fill="none" style="stroke:var(--acc)" stroke-width="8" stroke-linecap="round"/></svg><b>Kalori</b><small class="b5">Bağlantı yavaş görünüyor, biraz daha bekle...</small><small class="b15">Hâlâ açılmadıysa uygulamayı kapatıp tekrar aç.</small></div></div>
@@ -407,7 +407,12 @@ function bodyForm(){
  <div class="g3"><div><label>Doğum yılı</label><input type="number" name="by" required min="1930" max="2008" inputmode="numeric" value="${b.birth_year||''}"></div><div><label>Boy (cm)</label><input type="number" name="h" required min="120" max="230" inputmode="numeric" value="${b.height_cm||''}"></div><div><label>Kilo (kg)</label><input type="number" name="w" required min="30" max="300" step="any" inputmode="decimal" value="${b.weight_kg||''}"></div></div>
  <label>Haftada kaç gün spor yapıyorsun?</label>${sel('wk',[0,1,2,3,4,5,6,7].map(n=>[String(n),n===0?'Hiç':n===7?'Her gün':n+' gün']),String(b.workouts??({sedentary:0,light:2,moderate:4,high:6}[b.activity]??2)))}
  <label>Ağırlık antrenmanı yapıyor musun?</label>${sel('lifts',[['1','Evet (salon, dambıl, direnç)'],['0','Hayır']],b.lifts?'1':'0')}
+ <label>Spor dışında günün nasıl geçiyor?</label>${sel('neat',[['desk','Masa başı (çoğunlukla oturuyorum)'],['mid','Orta hareketli (ayakta, yürüyerek)'],['high','Çok hareketli (fiziksel iş, sürekli ayakta)']],b.neat||'desk')}
  <label>Amacın</label>${sel('goal',[['lose','Kilo vermek'],['maintain','Kiloyu korumak'],['muscle','Kas kazanmak (yağlanmadan)'],['gain','Kilo almak']],b.goal||'maintain')}
+ <label>Tempo (sadece kilo verme ya da alma için)</label>${sel('pace',[['slow','Yavaş (yaklaşık 0,25 kg/hafta)'],['std','Standart (yaklaşık 0,5 kg/hafta)']],b.pace||'slow')}
+ <label>Vücut yağ oranı % (isteğe bağlı)</label><input type="number" name="bf" min="3" max="60" step="any" inputmode="decimal" value="${b.body_fat??''}" placeholder="Bilmiyorsan boş bırak"><small class="mute" style="display:block;margin:-8px 0 12px">Doldurursan hesap yağsız kütleye göre yapılır. Boşsa boy, kilo ve yaşa göre hesaplanır.</small>
+ <label class="chk"><input type="checkbox" name="cu" ${b.custom_on?'checked':''}> Özel hedef kullan (formülü geçersiz kıl)</label>
+ <label>Özel günlük hedef (kcal)</label><input type="number" name="ck" min="1000" max="6000" inputmode="numeric" value="${b.custom_kcal??''}" placeholder="Örn. 2100"><small class="mute" style="display:block;margin:-8px 0 12px">Özel hedef açıkken kilon değişse de hedefin değişmez. Kadınlarda 1200, erkeklerde 1500 kcal altına inemez.</small>
  <button class="btn">Hesapla ve kaydet</button></form>`}
 function profileView(){
  const b=S.body||{},tn={auto:'Otomatik',light:'Açık',dark:'Koyu'}[lsGet('theme')||'auto']||'Otomatik',sn=S.st?.[S.me.id]||0,dn=S.myDays?.size||0;
@@ -663,7 +668,9 @@ app.addEventListener('submit',async e=>{
    if(g!==S.p.daily_goal){await db.from('profiles').update({daily_goal:g}).eq('id',S.me.id);S.p.daily_goal=g;msg+=' Yeni hedefin '+g+' kcal.'}}
   toast(msg);return loadReport()}
  if(k==='body'){
-  const b={sex:f.get('sex'),birth_year:+f.get('by'),height_cm:+f.get('h'),weight_kg:+f.get('w'),workouts:+f.get('wk'),lifts:f.get('lifts')==='1',goal:f.get('goal')};
+  const b={sex:f.get('sex'),birth_year:+f.get('by'),height_cm:+f.get('h'),weight_kg:+f.get('w'),workouts:+f.get('wk'),lifts:f.get('lifts')==='1',goal:f.get('goal'),neat:f.get('neat'),pace:f.get('pace'),body_fat:f.get('bf')===''?null:+f.get('bf'),custom_on:f.get('cu')==='on',custom_kcal:f.get('ck')===''?null:Math.round(+f.get('ck'))};
+  if(b.body_fat!==null&&!(b.body_fat>=3&&b.body_fat<=60))return toast('Vücut yağ oranı %3 ile %60 arasında olmalı.');
+  {const mf=b.sex==='m'?1500:1200;if(b.custom_on&&!(b.custom_kcal>=mf&&b.custom_kcal<=6000))return toast('Özel hedef '+mf+' ile 6000 kcal arasında olmalı.')}
   if(new Date().getFullYear()-b.birth_year<18)return toast('Bu hesaplama 18 yaş ve üzeri içindir.');
   const g=calcGoal(b),r1=await db.from('body_info').upsert({id:S.me.id,...b});if(r1.error)return toast(trErr(r1.error.message));
   const r2=await db.from('profiles').update({daily_goal:g}).eq('id',S.me.id);if(r2.error)return toast(trErr(r2.error.message));
@@ -680,7 +687,7 @@ function dominant(im){
  const c=document.createElement('canvas');c.width=c.height=16;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,16,16);
  const d=g.getImageData(0,0,16,16).data;let R=0,G=0,B=0,W=0;
  for(let i=0;i<d.length;i+=4){const mx=Math.max(d[i],d[i+1],d[i+2]),mn=Math.min(d[i],d[i+1],d[i+2]),w=.05+(mx?(mx-mn)/mx:0)**2*(mx/255);R+=d[i]*w;G+=d[i+1]*w;B+=d[i+2]*w;W+=w}
- R/=W;G/=W;B/=W;const L=(R+G+B)/3,k=L<90?90/Math.max(L,1):1,f=v=>Math.min(255,Math.round(L+(v-L)*1.25)*Math.min(k,2.2));
+ R/=W;G/=W;B/=W;const L=(R+G+B)/3,k=L<90?90/Math.max(L,1):1,f=v=>Math.min(255,Math.round((L+(v-L)*1.6)*Math.min(k,2.2)));
  return`rgb(${f(R)},${f(G)},${f(B)})`}
 app.addEventListener('load',e=>{const im=e.target,w=im.tagName==='IMG'&&im.closest('.gw[data-p]');if(!w)return;
  const p=w.dataset.p;if((S.gl||={})[p])return;try{const c=dominant(im);S.gl[p]=c;w.style.setProperty('--gl',c)}catch{}},true);
@@ -696,7 +703,7 @@ async function shrink(f,mx=1024,ql=.8){
  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',ql));
  const b64=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result.split(',')[1]);fr.readAsDataURL(blob)});
  return{blob,b64,orig:f,url:URL.createObjectURL(blob)}}
-const VER='v39';
+const VER='v40';
 const mm=x=>{const f=v=>Math.round(x.grams*(+v||0)/100);return dt('cp')+'protein '+f(x.protein_per_100g)+' g '+dt('cc')+'karb. '+f(x.carbs_per_100g)+' g '+dt('cf')+'yağ '+f(x.fat_per_100g)+' g'};
 const im=x=>{const u=unitOf(x);return(u?`≈ ${Math.round(x.grams)} g, `:'')+Math.round(x.grams*(+x.kcal_per_100g||0)/100)+' kcal, '+mm(x)};
 function tot(){const it=S.ai.res.items,s=k=>it.reduce((a,x)=>a+x.grams*(+x[k]||0)/100,0);return{kcal:s('kcal_per_100g'),p:s('protein_per_100g'),c:s('carbs_per_100g'),f:s('fat_per_100g')}}
@@ -983,19 +990,24 @@ app.addEventListener('input',e=>{const t=e.target;if(!t.matches('[data-q]'))retu
 /* ---------- v14: kalori ve makro hedefi ---------- */
 function calcPlan(b){
  const age=new Date().getFullYear()-b.birth_year,w=+b.weight_kg,h=+b.height_cm,m=b.sex==='m',lifts=!!b.lifts;
- const bmr=10*w+6.25*h-5*age+(m?5:-161);
+ const bf=+b.body_fat>=3&&+b.body_fat<=60?+b.body_fat:null,lbm=bf!=null?w*(1-bf/100):null;
+ const bmr=bf!=null?370+21.6*lbm:10*w+6.25*h-5*age+(m?5:-161);
  const wk=b.workouts??({sedentary:0,light:2,moderate:4,high:6}[b.activity]??2);
- const tdee=bmr*(1.2+.05*Math.min(wk,7)),bmi=w/((h/100)**2);
+ const neat=['desk','mid','high'].includes(b.neat)?b.neat:'desk',nb={desk:1.2,mid:1.3,high:1.4}[neat],af=nb+.035*Math.min(wk,7);
+ const tdee=bmr*af,bmi=w/((h/100)**2),pace=b.pace==='std'?'std':'slow';
  let goal=b.goal,note='',eff=goal;
  if(goal==='lose'&&bmi<18.5){eff='maintain';note='Kilo indeksin düşük olduğu için kilo verme hedefi uygulanmadı. '}
  if(goal==='muscle'&&!lifts){eff='maintain';note='Kas kazanmak için ağırlık antrenmanı gerekir; antrenman olmadan fazla kalori kasa değil yağa gider, bu yüzden kalorin bakım düzeyinde tutuldu. '}
- const adj=eff==='lose'?-Math.min(600,Math.max(250,tdee*.15)):eff==='gain'?Math.min(300,Math.max(150,tdee*.07)):eff==='muscle'?Math.min(200,Math.max(100,tdee*.05)):0;
- const kcal=Math.round(Math.max(tdee+adj,m?1500:1200,eff==='lose'?bmr:0)/10)*10;
+ const adj0=eff==='lose'?-Math.min(pace==='std'?550:275,tdee*.25):eff==='gain'?(pace==='std'?500:275):eff==='muscle'?Math.min(200,Math.max(100,tdee*.05)):0;
+ const mf=m?1500:1200,floor=Math.max(mf,eff==='lose'?bmr:0);
+ if(tdee+adj0<floor&&eff==='lose')note+='Güvenlik alt sınırı nedeniyle hedef '+Math.round(floor/10)*10+' kcal altına indirilmedi. ';
+ const autoK=Math.round(Math.max(tdee+adj0,floor)/10)*10,custom=!!b.custom_on&&+b.custom_kcal>0;
+ const kcal=custom?Math.round(Math.min(Math.max(+b.custom_kcal,mf),6000)):autoK;
  const hi=wk>=3;
  const pk=lifts?({lose:2.2,maintain:1.6,gain:1.9,muscle:2.0}[goal==='muscle'?'muscle':eff]):({lose:hi?1.6:1.3,maintain:hi?1.4:1,gain:hi?1.6:1.2,muscle:1.4}[eff]);
  const p=Math.min(Math.round(w*pk),Math.round(kcal*.35/4));let f=Math.round(kcal*.27/9),c=Math.round((kcal-4*p-9*f)/4);
  if(c<100){f=Math.round(kcal*.2/9);c=Math.max(0,Math.round((kcal-4*p-9*f)/4))}
- return{bmr:Math.round(bmr),tdee:Math.round(tdee),adj:kcal-Math.round(tdee),kcal,p,c,f,bmi,wk,note,goal,lifts,pk:p/w}}
+ return{bmr:Math.round(bmr),tdee:Math.round(tdee),adj:autoK-Math.round(tdee),kcal,autoK,custom,p,c,f,bmi,wk,note,goal,lifts,pk:p/w,af,nb,neat,pace,bf,lbm}}
 const planOf=()=>{const b=S.body;return b?.sex&&b.birth_year&&b.height_cm&&b.weight_kg?calcPlan(b):null};
 const tg=k=>{const pl=planFor(S.day);return pl?` / ${pl[k]} g`:''};
 function planView(){
@@ -1400,14 +1412,14 @@ async function autoPend(){
  try{for(const x of [...(S.pend||[])]){if(x.status==='wait'&&!x.busy&&(x.tries||0)<2){await analyzePend(x.id);if(Date.now()<apWait)break;await new Promise(r=>setTimeout(r,800))}}}finally{apRun=false}}
 function calcSheet(){
  const pl=planOf();if(!pl)return'<div class="empty">Önce “Vücut bilgilerim” bölümünü doldur.</div>';
- const b=S.body,age=new Date().getFullYear()-b.birth_year,m=b.sex==='m',w=+b.weight_kg,h=+b.height_cm,af=1.2+.05*Math.min(pl.wk,7),fx=v=>String(v).replace('.',',');
+ const b=S.body,age=new Date().getFullYear()-b.birth_year,m=b.sex==='m',w=+b.weight_kg,h=+b.height_cm,af=pl.af,fx=v=>String(v).replace('.',',');
  const row=(t,sub,v)=>`<li class="m"><div><b>${t}</b><small>${sub}</small></div><span class="k">${v}</span></li>`;
- const GN={lose:['Kilo verme','günlük harcamanın %15’i, en az 250, en çok 600 kcal'],gain:['Kilo alma','günlük harcamanın %7’si, 150-300 kcal'],muscle:['Kas kazanma','günlük harcamanın %5’i, 100-200 kcal'],maintain:['Koruma','fark yok']}[pl.goal];
+ const pc2=pl.pace==='std';const GN={lose:['Kilo verme',`yaklaşık ${pc2?'0,5':'0,25'} kg/hafta: günlük ${pc2?550:275} kcal, en çok harcamanın %25’i`],gain:['Kilo alma',`yaklaşık ${pc2?'0,5':'0,25'} kg/hafta: günlük ${pc2?500:275} kcal`],muscle:['Kas kazanma','günlük harcamanın %5’i, 100-200 kcal'],maintain:['Koruma','fark yok']}[pl.goal];
  const floor=Math.max(m?1500:1200,pl.goal==='lose'?pl.bmr:0),pc=(g,k)=>Math.round(g*k/pl.kcal*100),tr=planFor(S.day);
  return`<small class="mute">Hedefin bu adımlarla hesaplandı. Hepsi tahmindir: 2-3 hafta kilonu izleyip gerekirse bilgilerini güncelle.</small>
- <h2>1. Dinlenirken yaktığın (BMR)</h2><ul class="grp" style="padding:0 16px">${row('Mifflin-St Jeor formülü',`10 × ${w} + 6,25 × ${h} − 5 × ${age} ${m?'+ 5':'− 161'}`,pl.bmr+' kcal')}</ul>
- <h2>2. Günlük harcaman</h2><ul class="grp" style="padding:0 16px">${row('Aktivite katsayısı',`1,2 + 0,05 × haftada ${pl.wk} gün spor`,fx(af.toFixed(2)))}${row('Günlük harcama',`${pl.bmr} × ${fx(af.toFixed(2))}`,pl.tdee+' kcal')}</ul>
- <h2>3. Amacın</h2><ul class="grp" style="padding:0 16px">${row(GN[0],GN[1],(pl.adj>0?'+':'')+pl.adj+' kcal')}${row('Günlük hedefin',`${pl.tdee} ${pl.adj<0?'−':'+'} ${Math.abs(pl.adj)}`,pl.kcal+' kcal')}</ul>
+ <h2>1. Dinlenirken yaktığın (BMR)</h2><ul class="grp" style="padding:0 16px">${pl.bf!=null?row('Katch-McArdle formülü',`370 + 21,6 × yağsız kütle (${fx(pl.lbm.toFixed(1))} kg, yağ oranı %${fx(pl.bf)})`,pl.bmr+' kcal'):row('Mifflin-St Jeor formülü',`10 × ${w} + 6,25 × ${h} − 5 × ${age} ${m?'+ 5':'− 161'}`,pl.bmr+' kcal')}</ul>
+ <h2>2. Günlük harcaman</h2><ul class="grp" style="padding:0 16px">${row('Aktivite katsayısı',`${fx(pl.nb.toFixed(2))} (${{desk:'masa başı',mid:'orta hareketli',high:'çok hareketli'}[pl.neat]}) + 0,035 × haftada ${pl.wk} gün spor`,fx(af.toFixed(2)))}${row('Günlük harcama',`${pl.bmr} × ${fx(af.toFixed(2))}`,pl.tdee+' kcal')}</ul>
+ <h2>3. Amacın</h2><ul class="grp" style="padding:0 16px">${row(GN[0],GN[1],(pl.adj>0?'+':'')+pl.adj+' kcal')}${row(pl.custom?'Formülün hedefi':'Günlük hedefin',`${pl.tdee} ${pl.adj<0?'−':'+'} ${Math.abs(pl.adj)}`,pl.autoK+' kcal')}${pl.custom?row('Özel hedefin','kendi belirlediğin; kilo kaydı bunu değiştirmez',pl.kcal+' kcal'):''}</ul>
  <small class="mute" style="display:block;margin-bottom:8px">Güvenlik sınırı: hedef ${m?'erkeklerde 1500':'kadınlarda 1200'} kcal${pl.goal==='lose'?' ve bazal metabolizmanın':''} altına inmez (${floor} kcal). ${esc(pl.note||'')}</small>
  <h2>4. Makrolar</h2><ul class="grp" style="padding:0 16px">${row('Protein',`${fx(pl.pk.toFixed(1))} g/kg × ${w} kg${pl.lifts?', ağırlık antrenmanı var':''}. Üst sınır kalorinin %35’i`,`${pl.p} g (%${pc(pl.p,4)})`)}${row('Yağ','kalorinin yaklaşık %27’si',`${pl.f} g (%${pc(pl.f,9)})`)}${row('Karbonhidrat','kalan kalori',`${pl.c} g (%${pc(pl.c,4)})`)}</ul>
  ${tr?.type?`<h2>5. Antrenman günü</h2><small class="mute">Ayrı hedef açık: bugün ${tr.type==='train'?'antrenman':'dinlenme'} günü, hedef ${tr.kcal} kcal. Haftalık ortalama ${pl.kcal} kcal.</small>`:''}
