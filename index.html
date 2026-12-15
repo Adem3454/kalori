@@ -342,7 +342,7 @@ async function load(quiet){
   const out={};paths.forEach(p=>{const c=S.uc[bucket+p];if(c)out[p]=c.u});return out};
 const[urls,av]=await Promise.all([signed('meal-photos',[...S.meals,...S.feed,...(S.ff||[])].map(m=>m.photo_path).filter(Boolean)),signed('avatars',Object.values(S.pr).map(p=>p.avatar_path).filter(Boolean))]);
  if(seq!==loadSeq)return;
- S.urls=urls;S.av=av;saveCache();
+ S.urls=urls;S.av=av;S.lastLoad=Date.now();saveCache();
  draw(quiet)}
 /* sessiz yenilemede yazı yazılıyorsa ekranı bozma */
 function draw(quiet){if(!(quiet&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||'')))render()}
@@ -644,7 +644,8 @@ app.addEventListener('submit',async e=>{
   S.sheet=false;S.stT=0;load()}
  if(k==='friend'){
   const u=fold(f.get('u'));
-  let{data:p,error:pe}=await db.from('profiles').select('id').eq('username_fold',u).maybeSingle();if(pe)({data:p}=await db.from('profiles').select('id').eq('username',u).maybeSingle());
+  const rr=await db.rpc('find_user',{p_name:u});if(rr.error)return toast('Arama yapılamadı. update19.sql çalıştırıldı mı?');
+  const p=rr.data?{id:rr.data}:null;
   if(!p)return toast('Bu kullanıcı adı bulunamadı.');
   if(p.id===S.me.id)return toast('Kendini ekleyemezsin.');
   const r=await db.from('friendships').insert({addressee:p.id});
@@ -703,7 +704,7 @@ async function shrink(f,mx=1024,ql=.8){
  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',ql));
  const b64=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result.split(',')[1]);fr.readAsDataURL(blob)});
  return{blob,b64,orig:f,url:URL.createObjectURL(blob)}}
-const VER='v40';
+const VER='v41';
 const mm=x=>{const f=v=>Math.round(x.grams*(+v||0)/100);return dt('cp')+'protein '+f(x.protein_per_100g)+' g '+dt('cc')+'karb. '+f(x.carbs_per_100g)+' g '+dt('cf')+'yağ '+f(x.fat_per_100g)+' g'};
 const im=x=>{const u=unitOf(x);return(u?`≈ ${Math.round(x.grams)} g, `:'')+Math.round(x.grams*(+x.kcal_per_100g||0)/100)+' kcal, '+mm(x)};
 function tot(){const it=S.ai.res.items,s=k=>it.reduce((a,x)=>a+x.grams*(+x[k]||0)/100,0);return{kcal:s('kcal_per_100g'),p:s('protein_per_100g'),c:s('carbs_per_100g'),f:s('fat_per_100g')}}
@@ -1341,19 +1342,41 @@ app.addEventListener('change',e=>{if(e.target.matches('[data-stepgoal]')){try{lo
 const showOnline=()=>lsGet('show_online')!=='0';
 const avDot=(id,sz)=>`<span class="avw">${avatar(id,sz)}${S.online?.has(id)?'<i class="onl" title="Şimdi aktif" role="img" aria-label="Şimdi aktif"></i>':''}</span>`;
 /* anlık güncelleme */
-let rt=null,lt=null,beatOn=false;
+let rt=null,lt=null,beatOn=false,rtLive=false;
 const liveRefresh=()=>{clearTimeout(lt);lt=setTimeout(()=>{S.stT=0;refresh()},700)};
+const uiBusy=()=>app.querySelector('.swc.open')||S.sheet||S.bc||S.ed||S.ps||S.rc||S.wr||S.story||S.ai||S.detail||S.zoom||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||'');
+const liveDraw=()=>{if(!document.hidden&&!uiBusy())render()};
+async function urlFor(p){try{const{data}=await db.storage.from('meal-photos').createSignedUrl(p,3600);if(data?.signedUrl){S.urls[p]=data.signedUrl;(S.uc??={})['meal-photos'+p]={u:data.signedUrl,e:Date.now()+50*60000}}}catch{}}
+/* gelen öğün olayını doğrudan listelere işle, tüm veriyi yeniden çekme */
+async function liveMeal(p){
+ const ev=p.eventType,row=ev==='DELETE'?null:p.new,id=row?row.id:p.old?.id;if(!id||!S.me)return;
+ const me=S.me.id,mine=row?.user_id===me,P=Date.parse,t=row?P(row.eaten_at):0,[a,b]=range(S.day).map(P);
+ const asc=(x,y)=>P(x.eaten_at)-P(y.eaten_at),desc=(x,y)=>asc(y,x);let ch=false,fresh=false;
+ const sync=(arr,should,cmp)=>{const i=arr.findIndex(x=>x.id===id);
+  if(!row||!should){if(i>=0){arr.splice(i,1);ch=true}}
+  else if(i>=0){arr[i]={...arr[i],...row};ch=true}
+  else{arr.push(row);arr.sort(cmp);ch=true;fresh=true}};
+ const vis=row&&!mine&&row.shared!==false;
+ sync(S.meals,!!row&&mine&&t>=a&&t<b,asc);
+ sync(S.feed,!!vis&&t>=a&&t<b,desc);
+ if(S.ff&&(S.ff.length||(S.tab==='friends'&&S.fsub==='feed'))){sync(S.ff,!!vis&&t>=Date.now()-7*864e5,desc);S.ff.length=Math.min(S.ff.length,40)}
+ if(!ch)return;
+ if(row?.photo_path&&!S.urls[row.photo_path])await urlFor(row.photo_path);
+ if(fresh&&row){if(mine)S.newIds=new Set([id]);else{S.pulseIds=new Set([row.user_id]);S.newFf=new Set([id])}}
+ cset('c_meals',{k:dkey(S.day),m:S.meals.filter(x=>!x._q)});liveDraw()}
+function liveNotif(n){
+ if(!n||(S.nt||[]).some(x=>x.id===n.id))return;
+ S.nt=[n,...(S.nt||[])].slice(0,40);toast(ntText(n));if(n.type==='reaction'&&n.text)floatEmoji(n.text);liveDraw()}
 function startRealtime(){
  if(rt||!S.me||!navigator.onLine)return;
  try{const ch=rt=db.channel('kalori-live')
-  .on('postgres_changes',{event:'INSERT',schema:'public',table:'meals'},p=>{if(p.new?.user_id&&p.new.user_id!==S.me.id)S.pulseIds=new Set([p.new.user_id]);liveRefresh()})
-  .on('postgres_changes',{event:'UPDATE',schema:'public',table:'meals'},liveRefresh)
+  .on('postgres_changes',{event:'*',schema:'public',table:'meals'},p=>liveMeal(p).catch(liveRefresh))
   .on('postgres_changes',{event:'*',schema:'public',table:'friendships'},liveRefresh)
   .on('postgres_changes',{event:'INSERT',schema:'public',table:'reactions'},()=>{if(S.detail)loadRx(S.detail.id)})
   .on('postgres_changes',{event:'INSERT',schema:'public',table:'comments'},()=>{if(S.detail)loadRx(S.detail.id)})
-  .on('postgres_changes',{event:'INSERT',schema:'public',table:'notifications',filter:'user_id=eq.'+S.me.id},p=>{if(p.new?.type==='reaction'&&p.new.text)floatEmoji(p.new.text);liveRefresh()})
+  .on('postgres_changes',{event:'INSERT',schema:'public',table:'notifications',filter:'user_id=eq.'+S.me.id},p=>liveNotif(p.new))
   ;
-  ch.subscribe(st=>{if(rt===ch&&(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED')){rt=null;db.removeChannel(ch)}})}catch{rt=null}}
+  ch.subscribe(st=>{rtLive=st==='SUBSCRIBED';if(rt===ch&&(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED')){rt=null;db.removeChannel(ch)}})}catch{rt=null}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.me)startRealtime()});
 async function beat(){if(!S.me||document.hidden||S.offline||!navigator.onLine)return;await db.from('presence').upsert({user_id:S.me.id,last_seen:new Date().toISOString(),visible:showOnline()})}
 function startBeat(){if(beatOn)return;beatOn=true;beat();setInterval(beat,90000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)beat()})}
@@ -1442,7 +1465,7 @@ async function refresh(){
  if(!S.me||refreshing||document.hidden||app.querySelector('.swc.open')||S.sheet||S.bc||S.ed||S.ps||S.rc||S.wr||S.story||S.ai||S.detail||S.zoom||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||''))return;
  refreshing=true;try{await flushQueue();await load()}catch{}finally{refreshing=false}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){flushQueue();refresh();autoPend()}});
-setInterval(()=>{refresh();if(!document.hidden)autoPend()},30000);
+setInterval(()=>{if(!rt)startRealtime();if(!rtLive||Date.now()-(S.lastLoad||0)>300000)refresh();if(!document.hidden)autoPend()},30000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 setTimeout(()=>{const b=document.getElementById('boot');if(b)b.insertAdjacentHTML('beforeend','<button class="btn" style="max-width:220px" onclick="location.reload()">Tekrar dene</button>')},12000);
 /* ---------- v37: basılı tutunca hızlı menü ---------- */
