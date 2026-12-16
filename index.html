@@ -217,6 +217,29 @@ nav .plus{box-shadow:inset 0 1px 0 var(--plusrim),0 6px 16px rgba(20,35,31,.25)}
 @keyframes rf{0%{opacity:0;transform:translate(-50%,24px) scale(.7)}12%{opacity:1;transform:translate(-50%,0) scale(1)}72%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),-44vh) scale(1.04)}}
 .band{position:absolute;left:0;right:0;z-index:0;background:var(--ok);opacity:.14;border-radius:4px}
 .bars i{position:relative;z-index:1}.bars .gl{z-index:2}
+:root{--amb-rgb:120,175,150;--ambA:.2;--hl-p:rgba(229,72,77,.18);--hl-c:rgba(245,165,36,.18);--hl-f:rgba(59,130,246,.18)}
+:root[data-theme=dark]{--ambA:.13}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--ambA:.13}}
+#amb{position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(110% 62% at 50% -8%,rgba(var(--amb-rgb),var(--ambA)),transparent 72%)}
+.appbar,nav{-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.wave{animation:wave 5s linear 2}
+button,[data-act],label,input,select{touch-action:manipulation}button,[data-act]{-webkit-tap-highlight-color:transparent}
+.ld{opacity:.6}
+.dg{display:inline-block;height:1em;line-height:1;overflow:hidden;vertical-align:top;position:relative}
+.dg .rl{display:flex;flex-direction:column}.dg .rl i{display:block;height:1em;font-style:normal}
+.rl.up{animation:rup .65s cubic-bezier(.2,.8,.2,1) both}.rl.dn{animation:rdn .65s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rup{to{transform:translateY(-1em)}}@keyframes rdn{from{transform:translateY(-1em)}to{transform:translateY(0)}}
+.fp{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 56px);z-index:3;display:flex;align-items:center;gap:7px;padding:6px 14px 6px 8px;border-radius:999px;background:var(--navbg);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--rim),0 6px 18px rgba(0,0,0,.18);opacity:0;visibility:hidden;transform:translate(-50%,-14px);transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .25s,visibility .3s;pointer-events:none}
+.fp.on{opacity:1;visibility:visible;transform:translate(-50%,0)}.fp b{font-size:15px}.fp small{color:var(--mute);font-size:12px}
+.mstrip{display:flex;gap:3px;height:10px;margin-top:14px}
+.ms{position:relative;min-width:6px;border-radius:5px;transition:flex-grow .5s,opacity .25s,transform .25s}
+.ms::before{content:"";position:absolute;inset:-14px -2px}
+.ms.k-p{background:var(--cp)}.ms.k-c{background:var(--cc)}.ms.k-f{background:var(--cf)}.mstrip.z .ms{background:var(--soft)}
+.ms.off{opacity:.3}.ms.on{transform:scaleY(1.5)}
+.macros .mc{text-align:left;flex:0 0 auto;transition:opacity .25s}.macros .mc.on small{color:var(--ink);font-weight:700}
+.swc{transition:transform .2s ease,opacity .3s ease,background .3s ease}
+.mfx-p{--hl:var(--hl-p)}.mfx-c{--hl:var(--hl-c)}.mfx-f{--hl:var(--hl-f)}
+li.m.hl .swc{background:linear-gradient(90deg,var(--hl),transparent 72%),var(--card)}li.m.dim .swc{opacity:.38}
 </style></head>
 <body><div id="app"><div class="boot" id="boot" role="status"><svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="28" fill="none" style="stroke:var(--soft)" stroke-width="8"/><path d="M36 8a28 28 0 0 1 24.2 14" fill="none" style="stroke:var(--acc)" stroke-width="8" stroke-linecap="round"/></svg><b>Kalori</b><small class="b5">Bağlantı yavaş görünüyor, biraz daha bekle...</small><small class="b15">Hâlâ açılmadıysa uygulamayı kapatıp tekrar aç.</small></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -274,7 +297,9 @@ function fromCache(){
  const urls=(bk,l)=>Object.fromEntries(l.filter(k=>S.uc[bk+k]?.e>Date.now()).map(k=>[k,S.uc[bk+k].u]));
  S.urls=urls('meal-photos',S.meals.map(m=>m.photo_path).filter(Boolean));S.av=urls('avatars',Object.values(S.pr).map(p=>p.avatar_path).filter(Boolean));
  return true}
-function saveCache(){cset('c_x',{day:dkey(S.day),sp:S.sp,suppLog:S.suppLog,fr:S.fr,names:S.names,pr:S.pr,st:S.st,days:[...(S.myDays||[])]});if(kvOK)kvPut('uc',S.uc).catch(()=>{});else cset('c_uc',S.uc)}
+let scT=null;function saveCache(){clearTimeout(scT);scT=setTimeout(saveCacheNow,1500)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveCacheNow()});
+function saveCacheNow(){if(!S.me)return;cset('c_x',{day:dkey(S.day),sp:S.sp,suppLog:S.suppLog,fr:S.fr,names:S.names,pr:S.pr,st:S.st,days:[...(S.myDays||[])]});if(kvOK)kvPut('uc',S.uc).catch(()=>{});else cset('c_uc',S.uc)}
 function offlineBoot(){fromCache();S.offline=true;S.offlineBoot=true;render();loadPend().then(render)}
 async function boot(){
  if(!kvDone){kvDone=true;await Promise.race([kvLoad(),new Promise(r=>setTimeout(()=>{kvGiveUp=true;QM=cget('q')||[];UCM=cget('c_uc')||{};r()},2500))])}
@@ -313,7 +338,7 @@ async function load(quiet){
   db.from('meals').select('*').eq('user_id',S.me.id).gte('eaten_at',a).lt('eaten_at',b).order('eaten_at'),
   db.from('friendships').select('*'),
   db.from('notifications').select('*').order('created_at',{ascending:false}).limit(40)]);
- if(seq!==loadSeq)return;
+ if(seq!==loadSeq)return;S.loadingDay=false;S.ffLoading=false;
  if(m.error&&f.error){S.offline=true;const c=cget('c_meals');S.meals=[...(c&&c.k===dkey(S.day)?c.m:[]),...queuedFor(a,b)];render();return}
  S.offline=false;if(S.offlineBoot){S.offlineBoot=false;boot();return}
  const pid=new Set(S.meals.map(x=>x.id)),sd=S.mealsDay===dkey(S.day);S.meals=[...(m.data||[]),...queuedFor(a,b)];S.newIds=sd&&pid.size?new Set(S.meals.filter(x=>!pid.has(x.id)).map(x=>x.id)):new Set();S.mealsDay=dkey(S.day);S.fr=f.data||[];if(!m.error)cset('c_meals',{k:dkey(S.day),m:m.data||[]});
@@ -346,10 +371,12 @@ async function load(quiet){
  const signed=async(bucket,paths)=>{const need=[...new Set(paths)].filter(p=>!S.uc[bucket+p]||S.uc[bucket+p].e<nowT);
   if(need.length){try{const{data}=await db.storage.from(bucket).createSignedUrls(need,3600);(data||[]).forEach(x=>{if(x.signedUrl)S.uc[bucket+x.path]={u:x.signedUrl,e:nowT+50*60000}})}catch{}}
   const out={};paths.forEach(p=>{const c=S.uc[bucket+p];if(c)out[p]=c.u});return out};
-const[urls,av]=await Promise.all([signed('meal-photos',[...S.meals,...S.feed,...(S.ff||[])].map(m=>m.photo_path).filter(Boolean)),signed('avatars',Object.values(S.pr).map(p=>p.avatar_path).filter(Boolean))]);
- if(seq!==loadSeq)return;
- S.urls=urls;S.av=av;S.lastLoad=Date.now();saveCache();
- draw(quiet)}
+const mp=[...S.meals,...S.feed,...(S.ff||[])].map(m=>m.photo_path).filter(Boolean),ap=Object.values(S.pr).map(p=>p.avatar_path).filter(Boolean);
+ const have=(bk,l)=>{const o={};l.forEach(p=>{const c=S.uc[bk+p];if(c&&c.e>nowT)o[p]=c.u});return o};
+ S.urls=have('meal-photos',mp);S.av=have('avatars',ap);S.lastLoad=Date.now();draw(quiet); /* adres beklemeden önce çiz */
+ const miss=(bk,l)=>l.some(p=>!S.uc[bk+p]||S.uc[bk+p].e<=nowT);
+ if(miss('meal-photos',mp)||miss('avatars',ap)){const[urls,av]=await Promise.all([signed('meal-photos',mp),signed('avatars',ap)]);if(seq!==loadSeq)return;S.urls=urls;S.av=av;draw(true)}
+ saveCache()}
 /* sessiz yenilemede yazı yazılıyorsa ekranı bozma */
 function draw(quiet){if(!(quiet&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||'')))render()}
 
@@ -367,10 +394,11 @@ function todayView(){
  const eaten=sum('kcal'),goal=dayGoal(),left=goal-eaten,over=left<0,C=2*Math.PI*54;
  const list=mealList();
  return`${dayBar()}${streakLine()}${remindView()}${pendView()}${ringHtml(eaten,goal,sum('protein'),sum('carbs'),sum('fat'))}
- <div class="macros"><div class="k-p"><b>${sum('protein')} g</b><small>protein${tg('p')}</small></div><div class="k-c"><b>${sum('carbs')} g</b><small>karbonhidrat${tg('c')}</small></div><div class="k-f"><b>${sum('fat')} g</b><small>yağ${tg('f')}</small></div></div></div>
- ${suppView()}${stepsView()}<h2>Öğünler</h2><div class="card" style="padding:4px 16px">${list}</div>${adviceView()}
+ ${macroStrip()}</div>
+ ${suppView()}${stepsView()}<h2>Öğünler</h2><div class="card${S.macroFocus&&S.meals.length?' mfx-'+S.macroFocus:''}" style="padding:4px 16px">${list}</div>${adviceView()}
  `}
 
+const SK='<div class="card skel" style="margin-bottom:12px"><div class="sk w40"></div><div class="sk w70"></div><div class="sk w60"></div></div>';
 const hue=s=>[...s].reduce((a,c)=>a+c.charCodeAt(0),0)*47%360;
 function avatar(id,sz=44){const p=id===S.me.id?S.p:(S.pr[id]||{}),u=p.avatar_path&&S.av[p.avatar_path],n=p.username||S.names[id]||'?';
  return u?`<img class="av" style="width:${sz}px;height:${sz}px" src="${u}" alt="">`:`<span class="av" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.42)}px;background:hsl(${hue(n)} 42% 36%)">${esc(n[0].toLocaleUpperCase('tr'))}</span>`}
@@ -400,7 +428,7 @@ function friendPage(id){
 function detailView(){
  const m=S.detail,own=m.user_id===S.me.id,u=S.urls[m.photo_path],it=Array.isArray(m.items)?m.items:[];
  return`<div class="ov" data-act="dclose"><div class="sheet" data-stop><div class="row sp"><div><h1 style="font-size:22px">${esc(m.name)}</h1><small>${own?'':esc(S.names[m.user_id]||'')+', '}${new Date(m.eaten_at).toLocaleString('tr-TR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}</small></div><button class="x" data-act="dclose" aria-label="Kapat">×</button></div>
- ${u?`<div class="gw" style="margin:12px 0" data-p="${esc(m.photo_path)}"><img class="hero" crossorigin="anonymous" src="${u}" alt="Yemek fotoğrafı" data-act="zoom" data-id="${m.id}"></div><small class="mute">Büyütmek için fotoğrafa dokun. Fotoğraflar 60 gün sonra uygulamadan silinir.</small>${S.pb?.id===m.id?`<button class="btn ghost sm" style="display:block;margin-top:8px" data-act="dphone">Telefona kaydet</button>`:''}`:''}
+ ${u?`<div class="gw" style="margin:12px 0" data-p="${esc(m.photo_path)}"><img class="hero" decoding="async" crossorigin="anonymous" src="${u}" alt="Yemek fotoğrafı" data-act="zoom" data-id="${m.id}"></div><small class="mute">Büyütmek için fotoğrafa dokun. Fotoğraflar 60 gün sonra uygulamadan silinir.</small>${dph(m)}`:''}
  <div class="card" style="margin-top:10px"><div class="big">${m.kcal}<small> kcal</small></div><div class="macros"><div class="k-p"><b>${+m.protein||0} g</b><small>protein</small></div><div class="k-c"><b>${+m.carbs||0} g</b><small>karbonhidrat</small></div><div class="k-f"><b>${+m.fat||0} g</b><small>yağ</small></div></div></div>
  ${m.ai_items?`<small class="mute" style="display:block;margin-top:8px">Yapay zekanın ilk tahmini: ${Math.round(totOf(m.ai_items).kcal)} kcal${m.edited_at?' (sonra düzenlendi)':''}</small>`:''}${it.length?`<h2>İçindekiler</h2><div class="card" style="padding:4px 16px">${it.map(x=>`<div class="it"><div><b>${esc(x.name)}</b><small>${amt(x)}, ${mm(x)}</small></div><span class="k">${Math.round(x.grams*x.kcal_per_100g/100)} kcal</span></div>`).join('')}</div>`:''}
  ${rxView(m)}${own?`<div class="row" style="margin-top:12px"><button class="btn sm" data-act="edit">Düzenle</button><button class="btn ghost sm" style="color:var(--over);border-color:var(--over)" data-act="del" data-id="${m.id}">Sil</button></div>`:`<button class="btn" style="margin-top:12px" data-act="copyme">Aynısını ben de yedim${m.photo_path?' (fotoğrafıyla)':''}</button>`}</div></div>`}
@@ -460,9 +488,9 @@ async function loadReport(){
  {const{data:sl}=await db.from('steps_log').select('day,steps').gte('day',dkey(a)).order('day');S.stl=Object.fromEntries((sl||[]).map(x=>[x.day,x.steps]))}
  const ds=Array.from({length:30},(_,i)=>{const d=new Date(a);d.setDate(a.getDate()+i);return{d,kcal:0,p:0,c:0,f:0,n:0}});
  (data||[]).forEach(m=>{const t=new Date(m.eaten_at);t.setHours(0,0,0,0);const x=ds[Math.round((t-a)/864e5)];if(x){x.kcal+=m.kcal;x.p+=+m.protein||0;x.c+=+m.carbs||0;x.f+=+m.fat||0;x.n++}});
- S.rep=ds;vt(render)}
+ S.rep=ds;S.repT=Date.now();render()}
 function reportView(){
- const r=S.rt,g=S.p.daily_goal,ds=S.rep;let b='<div class="empty">Yükleniyor...</div>';
+ const r=S.rt,g=S.p.daily_goal,ds=S.rep;let b=SK+SK;
  if(ds&&r==='weight')b=weightView();
  else if(ds&&r==='steps')b=stepsReport();
  else if(ds&&r==='day'){const x=ds[29],pk=x.p*4,ck=x.c*4,fk=x.f*9,t=pk+ck+fk||1,pc=v=>Math.round(v/t*100);
@@ -493,11 +521,13 @@ function render(){
  const v=S.tab==='today'?todayView():S.tab==='friends'?friendsView():S.tab==='report'?reportView():S.tab==='notif'?notifView():profileView();
  const pend=S.fr.filter(x=>x.status==='pending'&&x.addressee===S.me.id).length;
  const ovOpen=!!(S.sheet||S.bc||S.ai||S.detail||S.ed||S.ps||S.rc||S.wr);app.classList.toggle('fx-ov',ovOpen&&!S._ov);S._ov=ovOpen;S.newIds=null;S.newFf=null;S.pulseIds=null;
- const html=appbar()+offBanner()+'<main>'+v+'</main>'+navHtml(pend)+(S.sheet?sheetView():'')+(S.ai?aiView():'')+(S.detail?detailView():'')+(S.zoom?zoomView():'')+(S.bc?bcView():'')+(S.saved?savedBarView():'')+(S.ed?editView():'')+(S.ps?profSheet():'')+(S.rc?rcView():'')+(S.wr?wrView():'')+(S.story?storyView():'');
- if(html===lastHtml&&app.querySelector('main'))return; /* değişen yoksa dokunma */
- lastHtml=html;app.innerHTML=html;afterRender()}
-let lastHtml=null;
-const swap=(id,html)=>{const e=document.getElementById(id);if(!e)return false;e.outerHTML=html;lastHtml=null;return true};
+ const head=appbar()+offBanner(),nav=navHtml(pend),ovl=''+(S.sheet?sheetView():'')+(S.ai?aiView():'')+(S.detail?detailView():'')+(S.zoom?zoomView():'')+(S.bc?bcView():'')+(S.saved?savedBarView():'')+(S.ed?editView():'')+(S.ps?profSheet():'')+(S.rc?rcView():'')+(S.wr?wrView():'')+(S.story?storyView():'');
+ const parts=[head,v,nav,ovl];
+ if(!document.getElementById('p1')||lastHtml===null){app.innerHTML=`<div id="p0" data-pi="0">${head}</div><main id="p1" data-pi="1">${v}</main><div id="p2" data-pi="2">${nav}</div><div id="p3" data-pi="3">${ovl}</div>`;lastP=parts.slice();lastHtml=1;afterRender();return}
+ let ch=false;parts.forEach((h,i)=>{if(h!==lastP[i]){document.getElementById('p'+i).innerHTML=h;lastP[i]=h;ch=true}}); /* sadece değişen parça yenilenir: alt menü ve üst bar yerinde kalır */
+ if(ch)afterRender()}
+let lastHtml=1,lastP=[];
+const swap=(id,html)=>{const e=document.getElementById(id);if(!e)return false;const pi=e.closest('[data-pi]')?.dataset.pi;e.outerHTML=html;if(pi!=null)lastP[+pi]=null;return true};
 
 /* ---------- Olaylar ---------- */
 const shift=n=>{S.day=new Date(S.day);S.day.setDate(S.day.getDate()+n);load()};
@@ -509,12 +539,13 @@ app.addEventListener('click',async e=>{
  if(['copyme','aisave','freq','qmy','qoff','qai','plater','pan','rcgo','rcsave','rcsaveuse','hnew'].includes(a)){if(el.disabled)return;el.disabled=true;setTimeout(()=>{el.disabled=false},3000)}
  if(el.classList.contains('swc')){if(Date.now()-lastSwipe<400)return;if(el.classList.contains('open')){el.classList.remove('open');el.style.transform='';return}}
  if(a==='mode'){S.mode=S.mode==='login'?'register':'login';authView()}
- else if(a==='tab'){S.tab=id;S.view=null;if(id==='today')S.fxRing=true;if(id==='report')return loadReport();vt(render)}
+ else if(a==='tab'){S.tab=id;S.view=null;if(id==='today')S.fxRing=true;vt(render);if(id==='report'&&(!S.rep||Date.now()-(S.repT||0)>60000))loadReport()}
  else if(a==='prev')shift(-1);else if(a==='next')shift(1);
  else if(a==='add'){S.sheet=true;S.q='';S.qr=null;render();loadFreq()}
  else if(a==='bell'){S.tab='notif';S.view=null;vt(render)}
  else if(a==='qmy')addCopy(S.qr.my[+id]);
  else if(a==='qai')aiText();
+ else if(a==='mfocus'){S.macroFocus=S.macroFocus===id?null:id;render()}
  else if(a==='qaiform'){const f=el.closest('form'),nm=f.elements.name.value.trim(),hint=f.querySelector('#aihint');
   if(nm.length<2)return toast('Önce ne yediğini yaz (örn. 3 yumurta).');
   if(!navigator.onLine)return toast('İnternet yok, değerleri elle girebilirsin.');
@@ -584,7 +615,9 @@ app.addEventListener('click',async e=>{
  else if(a==='stclose'){S.story=null;clearTimeout(S.stTm);render()}
  else if(a==='qrx'){const[mid,em]=id.split(':');floatEmoji(em,el);const r=await db.from('reactions').upsert({meal_id:mid,user_id:S.me.id,emoji:em},{onConflict:'meal_id,user_id'});
   if(r.error)toast(trErr(r.error.message));else{(S.myrx??={})[mid]=em;el.parentElement.querySelectorAll('[data-act=qrx]').forEach(b=>b.style.cssText=b===el?'background:var(--acc);color:#fff':'');lastHtml=null;el.classList.remove('pop');el.offsetWidth;el.classList.add('pop')}}
- else if(a==='pday'){const[yy,mm2,dd]=id.split('-').map(Number),nd=new Date(yy,mm2-1,dd,12);S.wkDir=nd>S.day?1:-1;S.day=nd;S.fxRing=true;load()}
+ else if(a==='pday'){const[yy,mm2,dd]=id.split('-').map(Number),nd=new Date(yy,mm2-1,dd,12);S.wkDir=nd>S.day?1:-1;
+  (S.dayC??={})[dkey(S.day)]={meals:S.meals,feed:S.feed};{const ks=Object.keys(S.dayC);if(ks.length>14)delete S.dayC[ks[0]]}
+  S.day=nd;S.fxRing=true;S.macroFocus=null;const c=S.dayC[dkey(nd)];S.meals=c?c.meals:[];S.feed=c?c.feed:[];S.loadingDay=!c;render();load()}
  else if(a==='ps'){S.ps=id;render();if(id==='health')loadHealth();if(id==='ai'){S.aiu=null;loadAiUsage()}}
  else if(a==='psclose'){dismiss(()=>{S.ps=null;render()})}
  else if(a==='wquick'){const v=prompt('Bugünkü kilon (kg)?',S.body?.weight_kg||'');if(v===null)return;const kg=+String(v).replace(',','.');if(!(kg>=30&&kg<=300))return toast('Kilo 30-300 kg arasında olmalı.');saveWeight(kg)}
@@ -631,7 +664,7 @@ app.addEventListener('click',async e=>{
  else if(a==='pall'){(async()=>{for(const x of (S.pend||[]).filter(x=>x.status!=='ready'))await analyzePend(x.id)})()}
  else if(a==='pctl')openPend(id);
  else if(a==='pdel'){if(confirm('Bu bekleyen fotoğraf silinsin mi?')){await pendDel(id);await loadPend();render()}}
- else if(a==='fsub'){S.fsub=id;S.view=null;load()}
+ else if(a==='fsub'){S.fsub=id;S.view=null;S.ffLoading=id==='feed'&&!(S.ff||[]).length;vt(render);load()}
  else if(a==='ntopen')ntopen(id);
  else if(a==='ntall'){await db.from('notifications').update({read:true}).eq('user_id',S.me.id).eq('read',false);load()}
  else if(a==='pushon')pushOn();
@@ -723,7 +756,7 @@ async function shrink(f,mx=1024,ql=.8){
  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',ql));
  const b64=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result.split(',')[1]);fr.readAsDataURL(blob)});
  return{blob,b64,orig:f,url:URL.createObjectURL(blob)}}
-const VER='v43';
+const VER='v44';
 const mm=x=>{const f=v=>Math.round(x.grams*(+v||0)/100);return dt('cp')+'protein '+f(x.protein_per_100g)+' g '+dt('cc')+'karb. '+f(x.carbs_per_100g)+' g '+dt('cf')+'yağ '+f(x.fat_per_100g)+' g'};
 const im=x=>{const u=unitOf(x);return(u?`≈ ${Math.round(x.grams)} g, `:'')+Math.round(x.grams*(+x.kcal_per_100g||0)/100)+' kcal, '+mm(x)};
 function tot(){const it=S.ai.res.items,s=k=>it.reduce((a,x)=>a+x.grams*(+x[k]||0)/100,0);return{kcal:s('kcal_per_100g'),p:s('protein_per_100g'),c:s('carbs_per_100g'),f:s('fat_per_100g')}}
@@ -773,11 +806,20 @@ app.addEventListener('input',e=>{const t=e.target;if(t.dataset.g!==undefined&&S.
 const TYPES={breakfast:'Kahvaltı',lunch:'Öğle',dinner:'Akşam',snack:'Atıştırmalık'};
 const defType=t=>{const h=(t?new Date(t):new Date()).getHours();return h>=4&&h<11?'breakfast':h<16&&h>=11?'lunch':h>=16&&h<22?'dinner':'snack'};
 const typeSel=v=>`<select name="mt">${Object.entries(TYPES).map(([k,t])=>`<option value="${k}" ${k===v?'selected':''}>${t}</option>`).join('')}</select>`;
-const mealLi=m=>`<li class="m swl${S.newIds?.has(m.id)?' ni':''}"><div class="swc tap" data-act="detail" data-id="${m.id}">${th(m)}<div><b>${esc(m.name)}</b><small>${hm(m.eaten_at)}${m._q?', gönderilmedi':''}${m.protein||m.carbs||m.fat?` ${dt('cp')}${+m.protein||0}${dt('cc')}${+m.carbs||0}${dt('cf')}${+m.fat||0}`:''}</small></div><span class="k">${m.kcal}</span></div><button class="swd" data-act="del" data-nc="1" data-id="${m.id}" aria-label="Sil">Sil</button></li>`;
+const mealLi=(m,hot)=>`<li class="m swl${S.newIds?.has(m.id)?' ni':''}${hot?(hot.has(m.id)?' hl':' dim'):''}"><div class="swc tap" data-act="detail" data-id="${m.id}">${th(m)}<div><b>${esc(m.name)}</b><small>${hm(m.eaten_at)}${m._q?', gönderilmedi':''}${m.protein||m.carbs||m.fat?` ${dt('cp')}${+m.protein||0}${dt('cc')}${+m.carbs||0}${dt('cf')}${+m.fat||0}`:''}</small></div><span class="k">${m.kcal}</span></div><button class="swd" data-act="del" data-nc="1" data-id="${m.id}" aria-label="Sil">Sil</button></li>`;
+const macroHot=k=>{const f={p:'protein',c:'carbs',f:'fat'}[k],tot=S.meals.reduce((a,m)=>a+(+m[f]||0),0);if(!tot)return null;
+ const h=new Set(S.meals.filter(m=>(+m[f]||0)/tot>=.3).map(m=>m.id));
+ if(!h.size){const b=S.meals.reduce((a,m)=>(+m[f]||0)>(+a[f]||0)?m:a,S.meals[0]);h.add(b.id)}return h};
+function macroStrip(){
+ const sm=k=>Math.round(S.meals.reduce((a,m)=>a+(+m[k]||0),0)),v={p:sm('protein'),c:sm('carbs'),f:sm('fat')},kc={p:v.p*4,c:v.c*4,f:v.f*9},t=kc.p+kc.c+kc.f,foc=S.macroFocus&&t?S.macroFocus:null,N={p:'Protein',c:'Karbonhidrat',f:'Yağ'};
+ return`<div class="mstrip${t?'':' z'}" role="group" aria-label="Makro dağılımı">${['p','c','f'].map(k=>`<button class="ms k-${k}${foc===k?' on':''}${foc&&foc!==k?' off':''}" style="flex:${t?Math.max(kc[k],t*.04):1}" data-act="mfocus" data-id="${k}" aria-pressed="${foc===k}" aria-label="${N[k]} ${v[k]} gram"></button>`).join('')}</div>
+ <div class="macros">${['p','c','f'].map(k=>`<button class="mc k-${k}${foc===k?' on':''}" data-act="mfocus" data-id="${k}" aria-pressed="${foc===k}"><b>${v[k]} g</b><small>${N[k].toLowerCase()}${tg(k)}</small></button>`).join('')}</div>`}
 function mealList(){
+ const hot=S.macroFocus?macroHot(S.macroFocus):null;
+ if(S.loadingDay)return`<div style="padding:8px 0"><div class="sk w60"></div><div class="sk w40"></div><div class="sk w70"></div></div>`;
  if(!S.meals.length)return`${emptyView('plate','Bu gün için öğün yok','Yediklerini ekleyerek günü başlat.','Öğün ekle','add')}`;
  return[...Object.keys(TYPES),''].map(t=>{const ms=S.meals.filter(m=>(m.meal_type||'')===t);if(!ms.length)return'';
-  return`<div class="gh"><b>${TYPES[t]||'Diğer'}</b><small>${ms.reduce((a,m)=>a+m.kcal,0)} kcal</small></div><ul>${ms.map(mealLi).join('')}</ul>`}).join('')}
+  return`<div class="gh"><b>${TYPES[t]||'Diğer'}</b><small>${ms.reduce((a,m)=>a+m.kcal,0)} kcal</small></div><ul>${ms.map(m=>mealLi(m,hot)).join('')}</ul>`}).join('')}
 /* sık yediklerim */
 const freqChips=()=>S.freq?.length?`<small class="mute">Sık yediklerin (tek dokunuşla ekle):</small><div class="row" style="flex-wrap:wrap;margin:6px 0 12px">${S.freq.map((x,i)=>`<button class="btn ghost sm" data-act="freq" data-id="${i}">${esc(x.name)}</button>`).join('')}</div>`:'';
 async function loadFreq(){
@@ -861,7 +903,8 @@ async function toPhone(f,name='yemek.jpg'){
  const file=f instanceof File?f:new File([f],name,{type:'image/jpeg'});
  try{if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file]});return}}catch(e){if(e.name==='AbortError')return}
  const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=file.name;a.click();toast('Fotoğraf indirilenlere kaydedildi.')}
-async function prefetchPhoto(m){const u=S.urls[m?.photo_path];if(!u)return;try{const b=await(await fetch(u)).blob();S.pb={id:m.id,b};if(S.detail?.id===m.id)render()}catch{}}
+async function prefetchPhoto(m){const u=S.urls[m?.photo_path];if(!u)return;await new Promise(r=>setTimeout(r,900));if(S.detail?.id!==m.id)return;try{const b=await(await fetch(u)).blob();S.pb={id:m.id,b};if(S.detail?.id===m.id)swap('dph',dph(m))}catch{}}
+const dph=m=>`<div id="dph">${S.pb?.id===m.id?`<button class="btn ghost sm" style="display:block;margin-top:8px" data-act="dphone">Telefona kaydet</button>`:''}</div>`;
 const savedBarView=()=>`<div class="sbar"><span style="flex:1">Fotoğrafı telefonuna da kaydetmek ister misin?</span><button class="btn sm" data-act="tophone">Kaydet</button><button class="x" data-act="sclose" aria-label="Kapat">×</button></div>`;
 async function cleanupPhotos(){
  const today=dkey(new Date());try{if(localStorage.getItem('clean')===today)return}catch{}
@@ -907,6 +950,8 @@ function notifView(){
 async function ntopen(id){
  const n=S.nt.find(x=>x.id===id);if(!n)return;
  if(!n.read){n.read=true;db.from('notifications').update({read:true}).eq('id',id).then(()=>{})}
+ const m0=[...S.meals,...S.feed,...(S.ff||[])].find(x=>x.id===n.meal_id);
+ if(m0){S.detail=m0;S.rx=null;S.pb=null;render();loadRx(m0.id);prefetchPhoto(m0);return}
  const{data:m}=n.meal_id?await db.from('meals').select('*').eq('id',n.meal_id).maybeSingle():{};
  if(!m){toast('Bu öğün artık yok.');return render()}
  if(m.photo_path&&!S.urls[m.photo_path]){const{data:u}=await db.storage.from('meal-photos').createSignedUrl(m.photo_path,3600);if(u?.signedUrl)S.urls[m.photo_path]=u.signedUrl}
@@ -1076,6 +1121,7 @@ window.addEventListener('online',()=>{if(S.offlineBoot){S.offlineBoot=false;boot
 const fseg=()=>`<div class="seg">${[['list','Arkadaşlar'],['feed','Akış']].map(([k,t])=>`<button class="${(S.fsub||'list')===k?'on':''}" data-act="fsub" data-id="${k}">${t}</button>`).join('')}</div>`;
 function feedCards(){
  const l=S.ff||[];
+ if(S.ffLoading&&!l.length)return SK+SK;
  return l.length?l.map(m=>`<div class="gw" style="margin-bottom:12px" ${S.urls[m.photo_path]?`data-p="${esc(m.photo_path)}" ${glowStyle(m.photo_path)}`:''}><div class="card tap${S.newFf?.has(m.id)?' ni':''}" style="padding:0;overflow:hidden" data-act="detail" data-id="${m.id}">
   <div class="row" style="padding:12px 14px;gap:10px">${avatar(m.user_id,36)}<div style="flex:1;min-width:0"><b>${esc(S.names[m.user_id]||'?')}</b><small style="display:block">${ago(m.eaten_at)}${m.meal_type?', '+TYPES[m.meal_type]:''}</small></div><span class="k">${m.kcal} kcal</span></div>
   ${S.urls[m.photo_path]?`<img loading="lazy" decoding="async" crossorigin="anonymous" src="${S.urls[m.photo_path]}" alt="" style="width:100%;aspect-ratio:4/3;object-fit:cover;display:block">`:''}
@@ -1204,19 +1250,38 @@ function ringHtml(eaten,goal,p,c,f){
  const ly=Math.round((1-Math.max(frac,0))*92),wv='M16 16'+' q11.5 -5 23 0 t23 0'.repeat(4)+' V130 H16 Z';
  const liq=`<defs><clipPath id="lc"><circle cx="${mid}" cy="${mid}" r="46"/></clipPath></defs><g transform="rotate(90 ${mid} ${mid})"><g clip-path="url(#lc)"><g class="liq" data-y="${ly}" style="transform:translateY(${eaten?ly:100}px)"><path class="wave" d="${wv}" style="fill:${col};opacity:.28"/></g></g></g>`;
  const val=mode==='eaten'?eaten:Math.abs(left),lbl=mode==='eaten'?'kcal aldın':over?'kcal hedefin üstünde':'kcal kaldı',sub=mode==='eaten'?`hedef ${goal}, ${over?Math.abs(left)+' fazla':left+' kalan'}`:`${eaten} / ${goal} kcal aldın`;
- return`<div class="card amb ${tod}"><div class="ring tap" data-act="ringmode" role="button" aria-label="Kalori halkası. Dokununca aldığın ve kalan arasında geçer">
+ return`<div class="card amb ${tod}${S.loadingDay?' ld':''}"><div class="ring tap" data-act="ringmode" role="button" aria-label="Kalori halkası. Dokununca aldığın ve kalan arasında geçer">
  <svg width="${SZ}" height="${SZ}" viewBox="0 0 ${SZ} ${SZ}">${liq}${arcs}<circle cx="${mid}" cy="${mid}" r="${R}" fill="none" style="stroke:var(--soft)" stroke-width="${sw}"/><circle cx="${mid}" cy="${mid}" r="${R}" fill="none" style="stroke:${col}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${C}" data-c="${C}" stroke-dashoffset="${C*(1-frac)}"/></svg>
  <div><div class="big" id="ringnum" data-v="${val}" style="color:${rate>1.1?'var(--lav)':'inherit'}">${val}</div><div class="mute">${lbl}</div><small>${sub}</small>${typ?`<button class="mini" data-act="trainflag" style="display:block">${typ==='train'?'Antrenman günü':'Dinlenme günü'}, değiştir</button>`:''}</div></div>`}
 function segPills(){
  const cur={};
  app.querySelectorAll('.seg').forEach(sg=>{const on=sg.querySelector('button.on');if(!on||!on.offsetWidth)return;
-  const key=[...sg.children].map(b=>b.textContent).join('|'),a={x:on.offsetLeft,w:on.offsetWidth},pill=document.createElement('i'),pv=S.seg?.[key];
+  sg.querySelector('.pill')?.remove();const key=[...sg.querySelectorAll('button')].map(b=>b.textContent).join('|'),a={x:on.offsetLeft,w:on.offsetWidth},pill=document.createElement('i'),pv=S.seg?.[key];
   const set=v=>{pill.style.width=v.w+'px';pill.style.transform=`translateX(${v.x}px)`};
   pill.className='pill';pill.setAttribute('aria-hidden','true');sg.prepend(pill);cur[key]=a;
   if(pv&&(pv.x!==a.x||pv.w!==a.w)){pill.style.transition='none';set(pv);pill.getBoundingClientRect();pill.style.transition='';requestAnimationFrame(()=>set(a))}else set(a)});
  S.seg=cur}
+function rollDigits(el,from,to){
+ const a=String(Math.max(0,Math.round(from))),b=String(Math.max(0,Math.round(to))),n=Math.max(a.length,b.length),A=a.padStart(n,' '),B=b.padStart(n,' '),up=to>from,g=c=>c===' '?'&nbsp;':c;
+ el.setAttribute('aria-label',b);
+ el.innerHTML='<span aria-hidden="true">'+[...B].map((d,i)=>A[i]===d?`<span class="dg">${g(d)}</span>`:`<span class="dg"><span class="rl ${up?'up':'dn'}"><i>${g(up?A[i]:d)}</i><i>${g(up?d:A[i])}</i></span></span>`).join('')+'</span>';
+ setTimeout(()=>{if(el.isConnected){el.textContent=b;el.removeAttribute('aria-label')}},750)}
+/* kaydırınca beliren yüzen özet */
+const fp=document.createElement('div');fp.className='fp';fp.setAttribute('aria-hidden','true');document.body.append(fp);
+const fpIO='IntersectionObserver' in window?new IntersectionObserver(es=>{const e=es[es.length-1];fp.classList.toggle('on',!e.isIntersecting&&e.boundingClientRect.top<0)},{rootMargin:'-60px 0px 0px 0px'}):null;
+function fpUpdate(){
+ if(!fpIO)return;fpIO.disconnect();const c=app.querySelector('.card.amb');
+ if(!c||S.tab!=='today'||!S.me){fp.classList.remove('on');return}
+ const goal=dayGoal(),eaten=Math.round(S.meals.reduce((a,m)=>a+(+m.kcal||0),0)),left=goal-eaten,rate=eaten/goal,fr=Math.min(rate,1),col=rate>1.1?'var(--lav)':rate>=.9?'var(--ok)':'var(--acc)',C=2*Math.PI*9;
+ fp.innerHTML=`<svg width="24" height="24" viewBox="0 0 24 24"><defs><clipPath id="fpc"><circle cx="12" cy="12" r="6.5"/></clipPath></defs><circle cx="12" cy="12" r="9" fill="none" style="stroke:var(--soft)" stroke-width="3"/><circle cx="12" cy="12" r="9" fill="none" style="stroke:${col}" stroke-width="3" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-fr)}" transform="rotate(-90 12 12)"/><g clip-path="url(#fpc)"><rect x="4" y="${5+(1-fr)*14}" width="16" height="16" style="fill:${col}" opacity=".35"/></g></svg><b>${Math.abs(left)}</b><small>${left<0?'kcal üstünde':'kcal kaldı'}</small>`;
+ fpIO.observe(c)}
+/* günün saatine göre taban ışığı (arka planda, çok silik) */
+const AMB=[[5,[255,190,110]],[12,[120,175,150]],[18,[80,90,205]],[23,[45,55,155]],[29,[255,190,110]]];
+function ambient(){const d=new Date(),h=d.getHours()+d.getMinutes()/60,x=h<5?h+24:h;let i=0;while(i<AMB.length-2&&x>=AMB[i+1][0])i++;
+ const[a,ca]=AMB[i],[b,cb]=AMB[i+1],k=Math.min(1,Math.max(0,(x-a)/(b-a)));document.documentElement.style.setProperty('--amb-rgb',ca.map((v,j)=>Math.round(v+(cb[j]-v)*k)).join(','))}
+{const e=document.createElement('div');e.id='amb';e.setAttribute('aria-hidden','true');document.body.prepend(e);ambient();setInterval(ambient,600000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)ambient()})}
 function afterRender(){
- segPills();
+ segPills();fpUpdate();
  if(S.wkDir){const w=app.querySelector('.wk');if(w)w.classList.add(S.wkDir>0?'sl':'sr');S.wkDir=0}
  const n=document.getElementById('ringnum');if(!n)return;
  const lq=app.querySelector('.liq');if(lq){const to=lq.style.transform,key=dkey(S.day);
@@ -1227,9 +1292,9 @@ function afterRender(){
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  const from=first?0:(pv&&pv.val!==val?pv.val:null);if(from===null&&!first&&!(pv&&pv.offs.some((o,i)=>o!==offs[i])))return;
  circ.forEach((c,i)=>{const st=first?+c.dataset.c:(pv?.offs[i]??offs[i]);c.style.transition='none';c.style.strokeDashoffset=st});
- circ[0]?.getBoundingClientRect();
+ circ[0]?.getBoundingClientRect();if(!first&&pv&&pv.val!==val)rollDigits(n,pv.val,val);
  setTimeout(()=>{circ.forEach((c,i)=>{c.style.transition='stroke-dashoffset .9s cubic-bezier(.2,.8,.2,1)';c.style.strokeDashoffset=offs[i]});
-  if(from!==null){const t0=performance.now();const step=t=>{const k=Math.min((t-t0)/800,1),e=1-Math.pow(1-k,3);n.textContent=Math.round(from+(val-from)*e);if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}},document.startViewTransition?260:60)}
+  },document.startViewTransition?260:60)}
 function streakStart(set){const d=new Date();if(!set.has(dkey(d)))d.setDate(d.getDate()-1);let n=0;while(set.has(dkey(d))){n++;d.setDate(d.getDate()-1)}d.setDate(d.getDate()+1);return n?dkey(d):null}
 function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const c=document.createElement('div');c.className='conf';
  for(let i=0;i<40;i++){const p=document.createElement('i');p.style.cssText=`left:${Math.random()*100}%;background:hsl(${Math.random()*360} 80% 60%);animation-delay:${Math.random()*.5}s;animation-duration:${1.7+Math.random()*1.3}s`;c.append(p)}
