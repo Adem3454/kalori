@@ -240,6 +240,16 @@ button,[data-act],label,input,select{touch-action:manipulation}button,[data-act]
 .swc{transition:transform .2s ease,opacity .3s ease,background .3s ease}
 .mfx-p{--hl:var(--hl-p)}.mfx-c{--hl:var(--hl-c)}.mfx-f{--hl:var(--hl-f)}
 li.m.hl .swc{background:linear-gradient(90deg,var(--hl),transparent 72%),var(--card)}li.m.dim .swc{opacity:.38}
+.sy{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-right:6px;vertical-align:1px}
+.ins{border-left:3px solid var(--lav);margin-bottom:12px}.ins-k{letter-spacing:.09em;font-size:11px;color:var(--mute)}
+.ins-t{font:600 19px/1.25 ui-serif,"New York",Georgia,serif;margin:6px 0 4px}.ins p{font-size:15px;margin:0 0 6px}
+nav .plus{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.vl{position:fixed;inset:0;z-index:45;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;padding:0 24px calc(env(safe-area-inset-bottom) + 118px);background:linear-gradient(transparent 30%,rgba(8,14,12,.72));pointer-events:none;animation:fadein .2s ease-out}
+.vl b{font-size:22px;line-height:1.25;text-align:center;color:#fff;max-width:330px}.vl small{color:rgba(255,255,255,.75);text-align:center;max-width:300px}
+.vw{display:flex;align-items:center;gap:5px;height:64px;margin-bottom:6px}
+.vw i{width:6px;height:100%;border-radius:3px;background:linear-gradient(var(--acc),var(--cp));box-shadow:0 0 16px var(--acc);transform:scaleY(.25);animation:vw 1s ease-in-out infinite}
+.vw i:nth-child(2n){animation-delay:.15s}.vw i:nth-child(3n){animation-delay:.3s}.vw i:nth-child(5n){animation-delay:.45s}
+@keyframes vw{50%{transform:scaleY(1)}}.vl.cancel b{color:var(--lav)}.vl.cancel .vw{opacity:.3}
 </style></head>
 <body><div id="app"><div class="boot" id="boot" role="status"><svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="28" fill="none" style="stroke:var(--soft)" stroke-width="8"/><path d="M36 8a28 28 0 0 1 24.2 14" fill="none" style="stroke:var(--acc)" stroke-width="8" stroke-linecap="round"/></svg><b>Kalori</b><small class="b5">Bağlantı yavaş görünüyor, biraz daha bekle...</small><small class="b15">Hâlâ açılmadıysa uygulamayı kapatıp tekrar aç.</small></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -327,7 +337,7 @@ async function boot(){
  {const pl=planOf();if(pl&&pl.kcal!==S.p.daily_goal){const r=await db.from('profiles').update({daily_goal:pl.kcal}).eq('id',S.me.id);if(!r.error){S.p.daily_goal=pl.kcal;toast('Günlük hedefin güncellendi: '+pl.kcal+' kcal')}}}
  try{await syncWeightFromLog()}catch{}
  loadRec().catch(()=>{});
- await load(stale);
+ await load(stale);setTimeout(loadInsight,3000);
  navigator.storage?.persist?.().catch(()=>{});
  cleanupPhotos();flushQueue();loadPend().then(()=>{draw(true);autoPend()});startRealtime();startBeat()}
 
@@ -393,9 +403,9 @@ function todayView(){
  const sum=k=>Math.round(S.meals.reduce((s,m)=>s+(+m[k]||0),0));
  const eaten=sum('kcal'),goal=dayGoal(),left=goal-eaten,over=left<0,C=2*Math.PI*54;
  const list=mealList();
- return`${dayBar()}${streakLine()}${remindView()}${pendView()}${ringHtml(eaten,goal,sum('protein'),sum('carbs'),sum('fat'))}
+ return`${dayBar()}${streakLine()}${remindView()}${insightView()}${pendView()}${ringHtml(eaten,goal,sum('protein'),sum('carbs'),sum('fat'))}
  ${macroStrip()}</div>
- ${suppView()}${stepsView()}<h2>Öğünler</h2><div class="card${S.macroFocus&&S.meals.length?' mfx-'+S.macroFocus:''}" style="padding:4px 16px">${list}</div>${adviceView()}
+ ${suppView()}${stepsView()}<h2>Öğünler</h2><div class="card${S.macroFocus&&S.meals.length?' mfx-'+S.macroFocus:''}" style="padding:4px 16px">${list}</div>${fuelView()}${adviceView()}
  `}
 
 const SK='<div class="card skel" style="margin-bottom:12px"><div class="sk w40"></div><div class="sk w70"></div><div class="sk w60"></div></div>';
@@ -514,14 +524,14 @@ function sheetView(){
  <div class="sbox">${IC.search}<input type="search" data-q placeholder="Yemek ara" autocomplete="off" value="${esc(S.q||'')}"><button class="bcb" data-act="scan" aria-label="Barkod okut">${IC.bc}</button></div>
  <div id="qres">${qresHtml()}</div>
  <div id="qdef" style="${q?'display:none':''}">${recBlock()}<div class="pick"><label class="btn">Fotoğraf çek<input type="file" accept="image/*" capture="environment" data-pick hidden></label><label class="btn ghost">Galeriden seç<input type="file" accept="image/*" data-pick hidden></label></div>${freqChips()}<small class="mute">Ya da elle gir:</small>
- <form data-form="meal" style="margin-top:12px"><label>Ne yedin?</label><input type="text" name="name" required maxlength="80" placeholder="Örn. 3 yumurta ya da Mercimek çorbası"><button type="button" class="btn ghost sm" data-act="qaiform" style="margin:-4px 0 10px">Yapay zekayla hesapla</button><small class="mute" id="aihint" style="display:block;margin:-4px 0 12px"></small><label>Öğün</label>${typeSel(defType())}<label>Kalori (kcal)</label><input type="number" name="kcal" required min="0" max="5000" inputmode="numeric">
+ <form data-form="meal" style="margin-top:12px"><label>Ne yedin?</label><input type="text" name="name" required maxlength="80" value="${esc(S.pre||'')}" placeholder="Örn. 3 yumurta ya da Mercimek çorbası"><button type="button" class="btn ghost sm" data-act="qaiform" style="margin:-4px 0 10px">Yapay zekayla hesapla</button><small class="mute" id="aihint" style="display:block;margin:-4px 0 12px"></small><label>Öğün</label>${typeSel(defType())}<label>Kalori (kcal)</label><input type="number" name="kcal" required min="0" max="5000" inputmode="numeric">
  <div class="g3"><div><label>Protein g</label><input type="number" name="protein" min="0" step="any" inputmode="decimal"></div><div><label>Karb. g</label><input type="number" name="carbs" min="0" step="any" inputmode="decimal"></div><div><label>Yağ g</label><input type="number" name="fat" min="0" step="any" inputmode="decimal"></div></div>
  <label class="chk"><input type="checkbox" name="shared" checked> Arkadaşlarım görebilsin</label><button class="btn">Kaydet</button></form></div></div></div>`}
 function render(){
  const v=S.tab==='today'?todayView():S.tab==='friends'?friendsView():S.tab==='report'?reportView():S.tab==='notif'?notifView():profileView();
  const pend=S.fr.filter(x=>x.status==='pending'&&x.addressee===S.me.id).length;
- const ovOpen=!!(S.sheet||S.bc||S.ai||S.detail||S.ed||S.ps||S.rc||S.wr);app.classList.toggle('fx-ov',ovOpen&&!S._ov);S._ov=ovOpen;S.newIds=null;S.newFf=null;S.pulseIds=null;
- const head=appbar()+offBanner(),nav=navHtml(pend),ovl=''+(S.sheet?sheetView():'')+(S.ai?aiView():'')+(S.detail?detailView():'')+(S.zoom?zoomView():'')+(S.bc?bcView():'')+(S.saved?savedBarView():'')+(S.ed?editView():'')+(S.ps?profSheet():'')+(S.rc?rcView():'')+(S.wr?wrView():'')+(S.story?storyView():'');
+ const ovOpen=!!(S.sheet||S.bc||S.ai||S.detail||S.ed||S.ps||S.rc||S.wr||S.vt);app.classList.toggle('fx-ov',ovOpen&&!S._ov);S._ov=ovOpen;S.newIds=null;S.newFf=null;S.pulseIds=null;
+ const head=appbar()+offBanner(),nav=navHtml(pend),ovl=''+(S.sheet?sheetView():'')+(S.ai?aiView():'')+(S.detail?detailView():'')+(S.zoom?zoomView():'')+(S.bc?bcView():'')+(S.saved?savedBarView():'')+(S.ed?editView():'')+(S.ps?profSheet():'')+(S.rc?rcView():'')+(S.wr?wrView():'')+(S.vt?vtView():'')+(S.story?storyView():'');
  const parts=[head,v,nav,ovl];
  if(!document.getElementById('p1')||lastHtml===null){app.innerHTML=`<div id="p0" data-pi="0">${head}</div><main id="p1" data-pi="1">${v}</main><div id="p2" data-pi="2">${nav}</div><div id="p3" data-pi="3">${ovl}</div>`;lastP=parts.slice();lastHtml=1;afterRender();return}
  let ch=false;parts.forEach((h,i)=>{if(h!==lastP[i]){document.getElementById('p'+i).innerHTML=h;lastP[i]=h;ch=true}}); /* sadece değişen parça yenilenir: alt menü ve üst bar yerinde kalır */
@@ -541,10 +551,13 @@ app.addEventListener('click',async e=>{
  if(a==='mode'){S.mode=S.mode==='login'?'register':'login';authView()}
  else if(a==='tab'){S.tab=id;S.view=null;if(id==='today')S.fxRing=true;vt(render);if(id==='report'&&(!S.rep||Date.now()-(S.repT||0)>60000))loadReport()}
  else if(a==='prev')shift(-1);else if(a==='next')shift(1);
- else if(a==='add'){S.sheet=true;S.q='';S.qr=null;render();loadFreq()}
+ else if(a==='add'){if(Date.now()-plusLP<700)return;S.sheet=true;S.q='';S.qr=null;render();loadFreq()}
  else if(a==='bell'){S.tab='notif';S.view=null;vt(render)}
  else if(a==='qmy')addCopy(S.qr.my[+id]);
  else if(a==='qai')aiText();
+ else if(a==='vtclose'){dismiss(()=>{S.vt=null;render()})}
+ else if(a==='vtgo'){const t=(document.querySelector('[name=vtext]')?.value||'').trim();if(t.length<2)return toast('Önce ne yediğini yaz.');S.vt=null;voiceAnalyze(t)}
+ else if(a==='insx'){const wk=S.ins?.week;S.ins=null;render();if(wk){try{localStorage.setItem('ins_skip',wk)}catch{}db.rpc('dismiss_insight',{p_week:wk}).then(()=>{},()=>{})}}
  else if(a==='mfocus'){S.macroFocus=S.macroFocus===id?null:id;render()}
  else if(a==='qaiform'){const f=el.closest('form'),nm=f.elements.name.value.trim(),hint=f.querySelector('#aihint');
   if(nm.length<2)return toast('Önce ne yediğini yaz (örn. 3 yumurta).');
@@ -756,7 +769,7 @@ async function shrink(f,mx=1024,ql=.8){
  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',ql));
  const b64=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result.split(',')[1]);fr.readAsDataURL(blob)});
  return{blob,b64,orig:f,url:URL.createObjectURL(blob)}}
-const VER='v44';
+const VER='v45';
 const mm=x=>{const f=v=>Math.round(x.grams*(+v||0)/100);return dt('cp')+'protein '+f(x.protein_per_100g)+' g '+dt('cc')+'karb. '+f(x.carbs_per_100g)+' g '+dt('cf')+'yağ '+f(x.fat_per_100g)+' g'};
 const im=x=>{const u=unitOf(x);return(u?`≈ ${Math.round(x.grams)} g, `:'')+Math.round(x.grams*(+x.kcal_per_100g||0)/100)+' kcal, '+mm(x)};
 function tot(){const it=S.ai.res.items,s=k=>it.reduce((a,x)=>a+x.grams*(+x[k]||0)/100,0);return{kcal:s('kcal_per_100g'),p:s('protein_per_100g'),c:s('carbs_per_100g'),f:s('fat_per_100g')}}
@@ -814,6 +827,51 @@ function macroStrip(){
  const sm=k=>Math.round(S.meals.reduce((a,m)=>a+(+m[k]||0),0)),v={p:sm('protein'),c:sm('carbs'),f:sm('fat')},kc={p:v.p*4,c:v.c*4,f:v.f*9},t=kc.p+kc.c+kc.f,foc=S.macroFocus&&t?S.macroFocus:null,N={p:'Protein',c:'Karbonhidrat',f:'Yağ'};
  return`<div class="mstrip${t?'':' z'}" role="group" aria-label="Makro dağılımı">${['p','c','f'].map(k=>`<button class="ms k-${k}${foc===k?' on':''}${foc&&foc!==k?' off':''}" style="flex:${t?Math.max(kc[k],t*.04):1}" data-act="mfocus" data-id="${k}" aria-pressed="${foc===k}" aria-label="${N[k]} ${v[k]} gram"></button>`).join('')}</div>
  <div class="macros">${['p','c','f'].map(k=>`<button class="mc k-${k}${foc===k?' on':''}" data-act="mfocus" data-id="${k}" aria-pressed="${foc===k}"><b>${v[k]} g</b><small>${N[k].toLowerCase()}${tg(k)}</small></button>`).join('')}</div>`}
+const hmm=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(Math.round(m%60)).padStart(2,'0');
+const FK={c:[40,70],p:[90,130],f:[150,200]};
+/* öğün saatine ve makro dağılımına göre genel bir enerji ritmi tahmini: karbonhidrat hızlı, protein orta, yağ yavaş yayılır */
+function fuelView(){
+ if(!S.meals.length||S.loadingDay)return'';
+ const T0=300,T1=1440,ker=(t,tp,tau)=>t<0?0:t<tp?t/tp:Math.exp(-(t-tp)/tau);
+ const ms=S.meals.map(m=>{let p=+m.protein||0,c=+m.carbs||0,f=+m.fat||0;if(!p&&!c&&!f){p=m.kcal*.2/4;c=m.kcal*.5/4;f=m.kcal*.3/9}const d=new Date(m.eaten_at);return{t:d.getHours()*60+d.getMinutes(),c:c*4,p:p*4,f:f*9}});
+ const ys=[];let mx=0,pk=T0;
+ for(let t=T0;t<=T1;t+=10){let y=0;for(const m of ms)for(const k of['c','p','f']){const[tp,tau]=FK[k];y+=m[k]*ker(t-m.t,tp,tau)/(tp/2+tau)}ys.push([t,y]);if(y>mx){mx=y;pk=t}}
+ if(!(mx>0))return'';
+ const X=t=>2+(t-T0)/(T1-T0)*296,Y=y=>64-y/mx*52,pts=ys.map(([t,y])=>X(t).toFixed(1)+','+Y(y).toFixed(1)).join(' ');
+ const today=dkey(S.day)===dkey(new Date()),nowT=new Date().getHours()*60+new Date().getMinutes(),last=Math.max(...ms.map(m=>m.t));
+ const low=ys.find(([t,y])=>t>pk&&t>last&&y<mx*.3),dip=low&&(!today||low[0]>nowT-30)?low[0]:null;
+ const lbl=[360,720,1080,1440].map(t=>`<text x="${X(t)}" y="77" font-size="9" text-anchor="${t===1440?'end':'middle'}" style="fill:var(--mute)">${t===1440?'24':String(t/60).padStart(2,'0')}</text>`).join('');
+ return`<div class="card" style="margin-top:12px"><div class="row sp"><b>Yakıt ritmi</b><small class="mute">tahmini</small></div>
+ <svg viewBox="0 0 300 80" width="100%" role="img" aria-label="Gün içi tahmini enerji ritmi, en yüksek yaklaşık ${hmm(pk)}"><defs><linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--acc);stop-opacity:.4"/><stop offset="1" style="stop-color:var(--acc);stop-opacity:0"/></linearGradient></defs>
+ <polygon points="${X(T0)},64 ${pts} ${X(T1)},64" fill="url(#fg)"/><polyline points="${pts}" fill="none" style="stroke:var(--acc)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+ ${today&&nowT>=T0?`<line x1="${X(nowT)}" x2="${X(nowT)}" y1="8" y2="64" style="stroke:var(--mute)" stroke-width="1" stroke-dasharray="3 3"/>`:''}<circle cx="${X(pk)}" cy="${Y(mx)}" r="3.5" style="fill:var(--acc)"/>${lbl}</svg>
+ <small style="display:block">Eğri yaklaşık ${hmm(pk)} civarında zirve yapıyor${dip?`, ${hmm(dip)} sonrasında yumuşuyor (hafif açlık hissi gelebilecek pencere)`:''}.</small>
+ <small class="mute" style="display:block;margin-top:4px">Öğün saatlerine ve makro dağılımına göre genel bir ritim tahmini. Kişiye özel ölçüm ya da tıbbi bilgi değildir.</small></div>`}
+/* haftalık kör nokta kartı: haftada bir, sonuç saklanır */
+const weekKey=()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return dkey(d)};
+const insightView=()=>{const i=S.ins;return i?`<div class="card ins" role="note"><div class="row sp"><small class="ins-k">HAFTANIN GÖZLEMİ</small><button class="x" data-act="insx" aria-label="Kartı kapat">×</button></div><h3 class="ins-t">${esc(i.title)}</h3><p>${esc(i.body)}</p>${i.basis?`<small class="mute">${esc(i.basis)}</small>`:''}</div>`:''};
+async function loadInsight(){
+ const wk=weekKey(),td=dkey(new Date());
+ if(!S.me||S.offline||!navigator.onLine||S.insBusy)return;
+ try{if(localStorage.getItem('ins_skip')===wk||localStorage.getItem('ins_try')===td)return}catch{}
+ S.insBusy=true;
+ try{
+  const{data:row,error}=await db.from('weekly_insights').select('data,dismissed').eq('week',wk).maybeSingle();
+  if(error)return;
+  if(row){if(row.dismissed||row.data?.none){try{localStorage.setItem('ins_skip',wk)}catch{}}else{S.ins={...row.data,week:wk};liveDraw()}return}
+  let n=0;for(let i=0;i<7;i++){const d=new Date();d.setDate(d.getDate()-i);if(S.myDays?.has(dkey(d)))n++}
+  if(n<4)return;
+  const a=new Date();a.setDate(a.getDate()-6);a.setHours(0,0,0,0);
+  const[ml,sl]=await Promise.all([db.from('meals').select('kcal,protein,carbs,fat,eaten_at').eq('user_id',S.me.id).gte('eaten_at',a.toISOString()),db.from('steps_log').select('day,steps').gte('day',dkey(a))]);
+  const days=Array.from({length:7},(_,i)=>{const d=new Date(a);d.setDate(a.getDate()+i);return{date:dkey(d),kcal:0,protein:0,carbs:0,fat:0,n:0,first:null,last:null,late_kcal:0,steps:null}});
+  (ml.data||[]).forEach(m=>{const t=new Date(m.eaten_at),x=days.find(y=>y.date===dkey(t));if(!x)return;const h=hm(t);x.kcal+=m.kcal;x.protein+=+m.protein||0;x.carbs+=+m.carbs||0;x.fat+=+m.fat||0;x.n++;if(!x.first||h<x.first)x.first=h;if(!x.last||h>x.last)x.last=h;if(t.getHours()>=21)x.late_kcal+=m.kcal});
+  (sl.data||[]).forEach(s=>{const x=days.find(y=>y.date===s.day);if(x)x.steps=s.steps});
+  days.forEach(x=>{x.protein=Math.round(x.protein);x.carbs=Math.round(x.carbs);x.fat=Math.round(x.fat)});
+  const{data}=await db.functions.invoke('analyze-meal',{body:{mode:'insight',week:wk,day:{goal:S.p.daily_goal,days}}});
+  if(!data||data.error){try{localStorage.setItem('ins_try',td)}catch{}return}
+  if(data.none){try{localStorage.setItem('ins_skip',wk)}catch{}return}
+  if(data.title&&!data.dismissed){S.ins={...data,week:wk};liveDraw()}
+ }catch{}finally{S.insBusy=false}}
 function mealList(){
  const hot=S.macroFocus?macroHot(S.macroFocus):null;
  if(S.loadingDay)return`<div style="padding:8px 0"><div class="sk w60"></div><div class="sk w40"></div><div class="sk w70"></div></div>`;
@@ -850,7 +908,7 @@ function adviceView(){
 async function askDay(){
  const g=dayGoal(),sm=k=>Math.round(S.meals.reduce((a,m)=>a+(+m[k]||0),0)),eaten=sm('kcal'),ratio=eaten/g,k=S.day.toDateString(),sg=sig();
  S.adv={k,sig:sg,busy:true};render();
- const day={goal:g,day_type:planFor(S.day)?.type||null,eaten,status:ratio>1.1?'over':ratio<.9?'under':'ok',protein:sm('protein'),carbs:sm('carbs'),fat:sm('fat'),weight_kg:S.body?.weight_kg||null,meals:S.meals.map(m=>({type:TYPES[m.meal_type]||'diğer',time:hm(m.eaten_at),name:m.name,kcal:m.kcal,p:m.protein,c:m.carbs,f:m.fat}))};
+ const day={goal:g,day_type:planFor(S.day)?.type||null,eaten,status:ratio>1.1?'over':ratio<.9?'under':'ok',protein:sm('protein'),carbs:sm('carbs'),fat:sm('fat'),weight_kg:S.body?.weight_kg||null,steps:S.stepsDay??null,meals:S.meals.map(m=>({type:TYPES[m.meal_type]||'diğer',time:hm(m.eaten_at),name:m.name,kcal:m.kcal,p:m.protein,c:m.carbs,f:m.fat}))};
  const call=db.functions.invoke('analyze-meal',{body:{mode:'day',day}});
  const to=new Promise(r=>setTimeout(()=>r({data:{error:'Çok uzun sürdü, tekrar dene.'}}),60000));
  const{data}=await Promise.race([call,to]);
@@ -928,11 +986,11 @@ function weekCard(){
  const d=S.rep.slice(-7),lg=d.filter(x=>x.n);if(!lg.length)return'';
  const g=S.p.daily_goal,pk=lg.reduce((a,x)=>x.p>a.p?x:a,lg[0]),hi=lg.reduce((a,x)=>x.kcal>a.kcal?x:a,lg[0]),near=lg.filter(x=>Math.abs(x.kcal-g)<=g*.1).length,wk=weekWeight(),w=S.wkAI;
  const row=(t,s,v)=>`<li class="m"><div><b>${t}</b><small>${s}</small></div><span class="k">${v}</span></li>`;
- return`<h2>Haftanın özeti</h2><div class="card"><ul>${row('Hedefe yakın günler','hedefin ±%10 içinde',near+'/'+lg.length)}${row('En çok protein',wname(pk.d),Math.round(pk.p)+' g')}${row('En yüksek kalori',wname(hi.d),hi.kcal+' kcal')}${wk!==null?row('Kilo değişimi','son 7 gün',(wk>0?'+':'')+wk.toFixed(1)+' kg'):''}</ul>
+ return`<h2>Haftanın özeti</h2><div class="card"><ul>${row('Hedefe yakın günler','hedefin ±%10 içinde',near+'/'+lg.length)}${row('En çok protein',wname(pk.d),Math.round(pk.p)+' g')}${row('En yüksek kalori',wname(hi.d),hi.kcal+' kcal')}${wk!==null?row('Kilo değişimi','son 7 gün',(wk>0?'+':'')+wk.toFixed(1)+' kg'):''}${(()=>{const sv=d.map(x=>S.stl?.[dkey(x.d)]||0).filter(v=>v>0);return sv.length?row('Ortalama adım','son 7 gün',Math.round(sv.reduce((a,v)=>a+v,0)/sv.length).toLocaleString('tr-TR')):''})()}</ul>
  ${w?.busy?'<small>Yorum yazılıyor (10-20 sn)...</small>':w?.res?`<p style="margin:8px 0">${esc(w.res.comment)}</p>${w.res.wins?.length?`<small class="mute">İyi giden</small><ul>${w.res.wins.map(x=>`<li><small>• ${esc(x)}</small></li>`).join('')}</ul>`:''}${w.res.focus?.length?`<small class="mute">Gelecek hafta için</small><ul>${w.res.focus.map(x=>`<li><small>• ${esc(x)}</small></li>`).join('')}</ul>`:''}<small class="mute" style="display:block">Yapay zeka tahmini, tıbbi tavsiye değildir.</small>`:`<button class="btn ghost" style="margin-top:8px" data-act="weekai">Yapay zekadan yorum al</button>`}<div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn ghost sm" data-act="wkimg">Paylaşılabilir kart</button><button class="btn ghost sm" data-act="wrstart">Haftalık hikâye</button><label class="chk" style="margin:0 0 0 6px"><input type="checkbox" data-cardhide ${S.cardHide?'checked':''}> Kalori sayılarını gizle</label></div></div>`}
 async function askWeek(){
  const d=S.rep.slice(-7);S.wkAI={busy:true};render();
- const day={goal:S.p.daily_goal,weight_change_kg:weekWeight(),days:d.map(x=>({date:dkey(x.d),kcal:x.kcal,protein:Math.round(x.p),carbs:Math.round(x.c),fat:Math.round(x.f),n:x.n}))};
+ const day={goal:S.p.daily_goal,weight_change_kg:weekWeight(),days:d.map(x=>({date:dkey(x.d),kcal:x.kcal,protein:Math.round(x.p),carbs:Math.round(x.c),fat:Math.round(x.f),n:x.n,steps:S.stl?.[dkey(x.d)]??null}))};
  const call=db.functions.invoke('analyze-meal',{body:{mode:'week',day}});
  const to=new Promise(r=>setTimeout(()=>r({data:{error:'Çok uzun sürdü, tekrar dene.'}}),60000));
  const{data}=await Promise.race([call,to]);
@@ -1404,7 +1462,7 @@ function healthSheet(){
   <label style="display:block;margin-top:8px">Gizli bağlantı anahtarın (p_token)</label><div class="row"><small style="flex:1;word-break:break-all">${esc(h.token)}</small><button class="btn ghost sm" data-act="copy" data-id="token">Kopyala</button></div></div>`:''}
  ${h.has?`<button class="link" style="color:var(--over);font-weight:500" data-act="hdel">Bağlantıyı kaldır</button>`:''}`}
 const stepsView=()=>{const has=S.stepsDay!=null,cfg=!!lsGet('sc_name');if(!has&&!cfg)return'';
- return`<div class="row sp" style="margin:10px 0"><span><small class="mute">Adım sayısı (Apple Sağlık)</small><b style="display:block">${has?S.stepsDay.toLocaleString('tr-TR'):'—'}</b>${S.stepsAt?`<small class="mute" style="display:block">Son güncelleme: ${fmtAt(S.stepsAt)}</small>`:''}</span><span class="row" style="gap:6px"><button class="btn ghost sm" data-act="stepsrefresh">Yenile</button>${cfg?'<button class="btn ghost sm" data-act="stepsrun">Güncelle</button>':''}</span></div>`};
+ return`<div class="row sp" style="margin:10px 0"><span><small class="mute">Adım sayısı (Apple Sağlık)</small><b style="display:block">${has?S.stepsDay.toLocaleString('tr-TR'):'—'}</b>${S.stepsAt?`<small class="mute" style="display:block">${Date.now()-new Date(S.stepsAt)<36*36e5?'<i class="sy" aria-hidden="true"></i>Apple Sağlık senkron, ':'Son güncelleme: '}${fmtAt(S.stepsAt)}</small>`:''}</span><span class="row" style="gap:6px"><button class="btn ghost sm" data-act="stepsrefresh">Yenile</button>${cfg?'<button class="btn ghost sm" data-act="stepsrun">Güncelle</button>':''}</span></div>`};
 async function syncWeightFromLog(){
  const b=S.body;if(!b?.sex||!b.birth_year||!b.height_cm)return;
  const{data}=await db.from('weights').select('day,kg').order('day',{ascending:false}).limit(1).maybeSingle();
@@ -1446,7 +1504,7 @@ const avDot=(id,sz)=>`<span class="avw">${avatar(id,sz)}${S.online?.has(id)?'<i 
 /* anlık güncelleme */
 let rt=null,lt=null,beatOn=false,rtLive=false;
 const liveRefresh=()=>{clearTimeout(lt);lt=setTimeout(()=>{S.stT=0;refresh()},700)};
-const uiBusy=()=>app.querySelector('.swc.open')||S.sheet||S.bc||S.ed||S.ps||S.rc||S.wr||S.story||S.ai||S.detail||S.zoom||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||'');
+const uiBusy=()=>app.querySelector('.swc.open')||S.vt||S.sheet||S.bc||S.ed||S.ps||S.rc||S.wr||S.story||S.ai||S.detail||S.zoom||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||'');
 const liveDraw=()=>{if(!document.hidden&&!uiBusy())render()};
 async function urlFor(p){try{const{data}=await db.storage.from('meal-photos').createSignedUrl(p,3600);if(data?.signedUrl){S.urls[p]=data.signedUrl;(S.uc??={})['meal-photos'+p]={u:data.signedUrl,e:Date.now()+50*60000}}}catch{}}
 /* gelen öğün olayını doğrudan listelere işle, tüm veriyi yeniden çekme */
@@ -1570,12 +1628,48 @@ function aiuView(){
  <small class="mute" style="display:block;margin-top:8px">Sadece bugünkü kendi isteklerin. Kota herkes için ortak; kalan hak Google’dan uygulamaya bildirilmiyor.</small></div>`}
 let refreshing=false;
 async function refresh(){
- if(!S.me||refreshing||document.hidden||app.querySelector('.swc.open')||S.sheet||S.bc||S.ed||S.ps||S.rc||S.wr||S.story||S.ai||S.detail||S.zoom||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||''))return;
+ if(!S.me||refreshing||document.hidden||app.querySelector('.swc.open')||S.vt||S.sheet||S.bc||S.ed||S.ps||S.rc||S.wr||S.story||S.ai||S.detail||S.zoom||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||''))return;
  refreshing=true;try{await flushQueue();await load()}catch{}finally{refreshing=false}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){flushQueue();refresh();autoPend()}});
 setInterval(()=>{if(!rt)startRealtime();if(!rtLive||Date.now()-(S.lastLoad||0)>300000)refresh();if(!document.hidden)autoPend()},30000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 setTimeout(()=>{const b=document.getElementById('boot');if(b)b.insertAdjacentHTML('beforeend','<button class="btn" style="max-width:220px" onclick="location.reload()">Tekrar dene</button>')},12000);
+/* ---------- v45: + butonuna basılı tut ve söyle ---------- */
+let plusLP=0,vlT=null,vlXY=null,vlOn=false,vlDone=true,vlEl=null,vr=null,vtxt='',verr='',vcancel=false,vtm=null;
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const vtView=()=>`<div class="ov" data-act="vtclose"><div class="sheet" data-stop><div class="row sp"><h1 style="font-size:22px">Yazarak söyle</h1><button class="x" data-act="vtclose" aria-label="Kapat">×</button></div>
+ <small class="mute" style="display:block;margin:6px 0 8px">${esc(S.vt.why||'')}</small><textarea name="vtext" rows="3" maxlength="300" placeholder="Örn. 1 kase mercimek çorbası ve 1 dilim ekmek">${esc(S.vt.text||'')}</textarea>
+ <button class="btn" data-act="vtgo">Hesapla</button><small class="mute" style="display:block;margin-top:8px">İpucu: klavyedeki mikrofon simgesiyle de konuşabilirsin.</small></div></div>`;
+function voiceStart(){
+ if(S.sheet||S.ai||S.detail||S.ed||S.ps||S.rc||S.bc||S.vt||S.wr||S.story||S.zoom||!S.me){vlXY=null;return}
+ vlOn=true;vlDone=false;plusLP=Date.now();vtxt='';verr='';vcancel=false;navigator.vibrate?.(12);
+ const o=document.createElement('div');o.className='vl';o.setAttribute('role','dialog');o.setAttribute('aria-label','Sesli ekleme');
+ o.innerHTML='<div class="vw" aria-hidden="true">'+'<i></i>'.repeat(9)+'</div><b id="vt1">Dinliyorum...</b><small id="vt2">Ne yediğini söyle, parmağını bırakınca hesaplanır. Yukarı kaydırıp bırakırsan iptal olur.</small>';
+ document.body.append(o);vlEl=o;
+ if(!SR)return;
+ try{const rc=new SR();rc.lang='tr-TR';rc.continuous=true;rc.interimResults=true;let fin='';
+  rc.onresult=e=>{let it='';for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)fin+=t+' ';else it+=t}vtxt=(fin+it).trim();const el=document.getElementById('vt1');if(el&&vtxt&&!vcancel)el.textContent=vtxt};
+  rc.onerror=e=>{verr=e.error||'hata'};rc.onend=()=>{vr=null;voiceDone()};vr=rc;rc.start()}catch{vr=null;verr='start'}}
+function voiceRelease(){
+ vlOn=false;plusLP=Date.now();
+ if(vr){try{vr.stop()}catch{}clearTimeout(vtm);vtm=setTimeout(voiceDone,2500)}else voiceDone()}
+function voiceDone(){
+ if(vlDone)return;vlDone=true;clearTimeout(vtm);vlEl?.remove();vlEl=null;
+ if(vcancel)return toast('İptal edildi.');
+ const t=vtxt.trim();
+ if(t.length<2){const why=!SR?'Bu cihazda sesli tanıma yok. Yazarak ya da klavyedeki mikrofon simgesiyle söyleyebilirsin.':/not-allowed|service-not-allowed/.test(verr)?'Mikrofon izni verilmemiş. Yazarak ya da klavyedeki mikrofon simgesiyle söyleyebilirsin.':'Seni duyamadım. Yazarak söyleyebilirsin.';S.vt={text:'',why};render();return}
+ voiceAnalyze(t)}
+async function voiceAnalyze(t){
+ if(!navigator.onLine){S.vt=null;S.pre=t;S.sheet=true;S.q='';S.qr=null;render();S.pre='';loadFreq();return toast('İnternet yok. Söylediğin forma yazıldı, değerleri elle girebilirsin.')}
+ S.q=t;await aiText();
+ if(!S.ai){S.vt={text:t,why:'Hesaplanamadı. İstersen düzenleyip tekrar dene.'};render()}}
+document.addEventListener('pointerdown',e=>{const b=e.target.closest?.('nav .plus');if(!b||!S.me)return;vlXY=[e.clientX,e.clientY];clearTimeout(vlT);vlT=setTimeout(voiceStart,450)});
+document.addEventListener('pointermove',e=>{if(!vlXY)return;const dy=e.clientY-vlXY[1];
+ if(!vlOn){if(Math.hypot(e.clientX-vlXY[0],dy)>14)clearTimeout(vlT);return}
+ const c=dy<-120;if(c!==vcancel){vcancel=c;vlEl?.classList.toggle('cancel',c);const el=document.getElementById('vt1');if(el)el.textContent=c?'Bırakırsan iptal olur':(vtxt||'Dinliyorum...')}});
+const vUp=()=>{clearTimeout(vlT);vlXY=null;if(vlOn)voiceRelease()};
+document.addEventListener('pointerup',vUp);document.addEventListener('pointercancel',vUp);
+document.addEventListener('contextmenu',e=>{if(e.target.closest?.('nav .plus'))e.preventDefault()});
 /* ---------- v37: basılı tutunca hızlı menü ---------- */
 let lpT=null,lpOn=false,lpXY=null;
 const lpStop=()=>clearTimeout(lpT);
