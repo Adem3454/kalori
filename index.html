@@ -486,7 +486,7 @@ function sheetView(){
  <div class="sbox">${IC.search}<input type="search" data-q placeholder="Yemek ara" autocomplete="off" value="${esc(S.q||'')}"><button class="bcb" data-act="scan" aria-label="Barkod okut">${IC.bc}</button></div>
  <div id="qres">${qresHtml()}</div>
  <div id="qdef" style="${q?'display:none':''}">${recBlock()}<div class="pick"><label class="btn">Fotoğraf çek<input type="file" accept="image/*" capture="environment" data-pick hidden></label><label class="btn ghost">Galeriden seç<input type="file" accept="image/*" data-pick hidden></label></div>${freqChips()}<small class="mute">Ya da elle gir:</small>
- <form data-form="meal" style="margin-top:12px"><label>Ne yedin?</label><input type="text" name="name" required maxlength="80" placeholder="Örn. Mercimek çorbası"><label>Öğün</label>${typeSel(defType())}<label>Kalori (kcal)</label><input type="number" name="kcal" required min="0" max="5000" inputmode="numeric">
+ <form data-form="meal" style="margin-top:12px"><label>Ne yedin?</label><input type="text" name="name" required maxlength="80" placeholder="Örn. 3 yumurta ya da Mercimek çorbası"><button type="button" class="btn ghost sm" data-act="qaiform" style="margin:-4px 0 10px">Yapay zekayla hesapla</button><small class="mute" id="aihint" style="display:block;margin:-4px 0 12px"></small><label>Öğün</label>${typeSel(defType())}<label>Kalori (kcal)</label><input type="number" name="kcal" required min="0" max="5000" inputmode="numeric">
  <div class="g3"><div><label>Protein g</label><input type="number" name="protein" min="0" step="any" inputmode="decimal"></div><div><label>Karb. g</label><input type="number" name="carbs" min="0" step="any" inputmode="decimal"></div><div><label>Yağ g</label><input type="number" name="fat" min="0" step="any" inputmode="decimal"></div></div>
  <label class="chk"><input type="checkbox" name="shared" checked> Arkadaşlarım görebilsin</label><button class="btn">Kaydet</button></form></div></div></div>`}
 function render(){
@@ -515,6 +515,19 @@ app.addEventListener('click',async e=>{
  else if(a==='bell'){S.tab='notif';S.view=null;vt(render)}
  else if(a==='qmy')addCopy(S.qr.my[+id]);
  else if(a==='qai')aiText();
+ else if(a==='qaiform'){const f=el.closest('form'),nm=f.elements.name.value.trim(),hint=f.querySelector('#aihint');
+  if(nm.length<2)return toast('Önce ne yediğini yaz (örn. 3 yumurta).');
+  if(!navigator.onLine)return toast('İnternet yok, değerleri elle girebilirsin.');
+  const old=el.textContent;el.disabled=true;el.textContent='Hesaplanıyor...';hint.textContent='';
+  const call=db.functions.invoke('analyze-meal',{body:{mode:'text',note:nm}});
+  const to=new Promise(r=>setTimeout(()=>r({data:{error:'Çok uzun sürdü, değerleri elle girebilirsin.'}}),45000));
+  const{data}=await Promise.race([call,to]);
+  el.disabled=false;el.textContent=old;if(!document.body.contains(f))return;
+  if(!data||data.error||!Array.isArray(data.items)||!data.items.length)return toast(data?.error||'Hesaplanamadı, değerleri elle girebilirsin.');
+  const its=data.items.map(x=>({...x,grams:Math.max(0,+x.grams||0),kcal_per_100g:+x.kcal_per_100g||0,protein_per_100g:+x.protein_per_100g||0,carbs_per_100g:+x.carbs_per_100g||0,fat_per_100g:+x.fat_per_100g||0})),t=totOf(its);
+  if(data.name)f.elements.name.value=String(data.name).slice(0,80);
+  f.elements.kcal.value=Math.round(t.kcal);f.elements.protein.value=Math.round(t.p);f.elements.carbs.value=Math.round(t.c);f.elements.fat.value=Math.round(t.f);
+  hint.textContent='Tahmin: '+its.map(x=>amt(x)+' '+x.name).join(', ')+'. '+((data.questions||[])[0]||'')+' Değerleri düzeltebilirsin.'}
  else if(a==='qoff'){const x=S.qr.off[+id];S.sheet=false;S.ai={photos:[],note:'',barcode:true,res:{name:x.name,confidence:'exact',source:'Open Food Facts',questions:['Gramı yediğin miktara göre düzelt.'],items:[{...x}]}};render()}else if(a==='close'){dismiss(()=>{S.sheet=false;render()})}
  else if(a==='del'&&id.startsWith('tmp_')){qset(Q().filter(x=>x.id!==id));S.stT=0;load()}
  else if(a==='del'){if(el.dataset.nc||confirm('Bu öğün silinsin mi?')){const li=el.closest('li');if(li){lastHtml=null;li.classList.add('rm');await new Promise(r=>setTimeout(r,200))}const pm=S.meals.find(x=>x.id===id);const r=await db.from('meals').delete().eq('id',id);if(!r.error&&pm?.photo_path)db.storage.from('meal-photos').remove([pm.photo_path]);if(r.error)toast(trErr(r.error.message));S.detail=null;S.stT=0;load()}}
@@ -710,7 +723,7 @@ async function shrink(f,mx=1024,ql=.8){
  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',ql));
  const b64=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result.split(',')[1]);fr.readAsDataURL(blob)});
  return{blob,b64,orig:f,url:URL.createObjectURL(blob)}}
-const VER='v42';
+const VER='v43';
 const mm=x=>{const f=v=>Math.round(x.grams*(+v||0)/100);return dt('cp')+'protein '+f(x.protein_per_100g)+' g '+dt('cc')+'karb. '+f(x.carbs_per_100g)+' g '+dt('cf')+'yağ '+f(x.fat_per_100g)+' g'};
 const im=x=>{const u=unitOf(x);return(u?`≈ ${Math.round(x.grams)} g, `:'')+Math.round(x.grams*(+x.kcal_per_100g||0)/100)+' kcal, '+mm(x)};
 function tot(){const it=S.ai.res.items,s=k=>it.reduce((a,x)=>a+x.grams*(+x[k]||0)/100,0);return{kcal:s('kcal_per_100g'),p:s('protein_per_100g'),c:s('carbs_per_100g'),f:s('fat_per_100g')}}
