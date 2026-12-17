@@ -258,6 +258,12 @@ li.m.swl{margin-inline:-8px;padding-inline:8px}
 .swc>*{transition:opacity .25s}
 li.m.hl .swc{background:linear-gradient(var(--hlt),var(--hlt)),var(--card);border-radius:12px;padding-inline:8px;margin-inline:-8px}
 li.m.dim .swc>*{opacity:.4}
+:root{--clay:#A0563F;--sand:#8C7650}
+:root[data-theme=dark]{--clay:#D08A72;--sand:#C9B48A}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--clay:#D08A72;--sand:#C9B48A}}
+.cy{display:flex;align-items:center;gap:8px;margin:-4px 0 10px;padding:4px 0;font:600 14px ui-serif,"New York",Georgia,serif;color:var(--sand)}
+.cy i{width:7px;height:7px;border-radius:50%;background:var(--clay)}
+.cyc{border-left:3px solid var(--sand);margin-bottom:12px;font-size:14px}
 </style></head>
 <body><div id="app"><div class="boot" id="boot" role="status"><svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="28" fill="none" style="stroke:var(--soft)" stroke-width="8"/><path d="M36 8a28 28 0 0 1 24.2 14" fill="none" style="stroke:var(--acc)" stroke-width="8" stroke-linecap="round"/></svg><b>Kalori</b><small class="b5">Bağlantı yavaş görünüyor, biraz daha bekle...</small><small class="b15">Hâlâ açılmadıysa uygulamayı kapatıp tekrar aç.</small></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -407,12 +413,35 @@ function dayBar(){
  return`<div class="wk" role="group" aria-label="Gün seç">${days.map(d=>{const k=dkey(d),on=k===sel,fut=d>t0,has=own&&!fut&&(S.myDays?.has(k)||(on&&S.meals.length>0)),lb=d.toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long'});
   return`<button class="wd${on?' on':''}${has?' has':''}${fut?' fut':''}${k===tk?' today':''}" ${fut?'disabled':`data-act="pday" data-id="${k}"`} aria-pressed="${on}" aria-label="${lb}${has?', kayıt var':''}"><b>${d.getDate()}</b><small>${k===tk?'Bugün':d.toLocaleDateString('tr-TR',{weekday:'short'})}</small></button>`}).join('')}</div>
  <div class="dtrow"><h1 class="dtitle">${title}</h1>${sel!==tk?`<button class="mini" data-act="pday" data-id="${tk}">Bugüne dön</button>`:''}</div>`}
+/* ---------- v48: döngü takibi (isteğe bağlı) ---------- */
+function cyInfo(date){
+ const b=S.body;if(!b?.cycle_on||b.sex==='m'||!b.cycle_start)return null;
+ const len=+b.cycle_len||28,pl=+b.period_len||5,diff=Math.round((Date.parse(dkey(date))-Date.parse(b.cycle_start))/864e5);
+ if(diff<0)return null;
+ const day=diff%len+1,ov=len-14,ph=day<=pl?'Regl':day<ov-1?'Foliküler':day<=ov+1?'Ovülasyon':'Luteal';
+ return{day,ph,water:day<=pl||day>len-5,est:diff>=len,old:diff>=2*len}}
+const CYT={Regl:'Enerji bazı günler daha düşük olabilir. İştah değişebilir, su tutumu ilk günlerden sonra genellikle azalır.','Foliküler':'Birçok kişide enerji toparlanır, iştah daha dengeli seyreder.','Ovülasyon':'Enerji çoğu zaman iyi düzeydedir. Hafif şişkinlik hissedilebilir.',Luteal:'İştah ve atıştırma isteği artabilir, ilerleyen günlerde su tutumu ve yorgunluk olabilir. Bunlar olağandır.'};
+function cyView(){
+ const c=cyInfo(S.day);if(!c)return'';
+ return`<button class="cy" data-act="cyinfo" aria-expanded="${!!S.cyOpen}"><i></i>${c.ph}, ${c.day}. gün${c.est?' (tahmini)':''}</button>${S.cyOpen?`<div class="card cyc">${CYT[c.ph]}<small class="mute" style="display:block;margin-top:6px">${c.old?'Son regl tarihi eski görünüyor, Profil’den güncelleyebilirsin. ':''}Takvime dayalı genel bir tahmindir; kişiden kişiye değişir, hormonal yöntem kullanırken geçerli olmayabilir. Gebelikten korunma ya da tıbbi karar için kullanılmaz.</small></div>`:''}`}
+const cyNote=()=>cyInfo(new Date())?.water?'<div class="card cyc">Döngünün bu döneminde geçici su tutumu olağandır; ana eğilimi birkaç gün sonra değerlendirmek daha sağlıklı olur.</div>':'';
+function cySheet(){const b=S.body||{};
+ return`<form data-form="cycle"><label class="chk"><input type="checkbox" name="on" ${b.cycle_on?'checked':''}> Döngü takibi açık</label>
+ <label>Son regl başlangıç tarihi</label><input type="date" name="start" max="${dkey(new Date())}" value="${b.cycle_start||''}" style="width:100%;padding:12px;margin:4px 0 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)">
+ <label>Ortalama döngü uzunluğu (gün)</label><input type="number" name="len" min="21" max="45" value="${b.cycle_len||28}">
+ <label>Ortalama regl süresi (gün)</label><input type="number" name="pl" min="2" max="10" value="${b.period_len||5}">
+ <button class="btn">Kaydet</button></form><button class="btn ghost" style="margin-top:8px" data-act="cytoday">Bugün başladı</button>
+ <small class="mute" style="display:block;margin-top:10px">Arkadaşların göremez. Kalori hedefini değiştirmez.</small>`}
+async function saveCycle(v){
+ const r=await db.from('body_info').upsert({id:S.me.id,...v});
+ if(r.error){toast('Kaydedilemedi. update21.sql çalıştırıldı mı?');return}
+ S.body={...S.body,...v};cset('c_body',S.body);toast('Kaydedildi.');render()}
 function todayView(){
  if(S.macroFocus&&S.macroSig!==sig())S.macroFocus=null; /* öğün eklenip silinince vurgu temizlenir */
  const sum=k=>Math.round(S.meals.reduce((s,m)=>s+(+m[k]||0),0));
  const eaten=sum('kcal'),goal=dayGoal(),left=goal-eaten,over=left<0,C=2*Math.PI*54;
  const list=mealList();
- return`${dayBar()}${streakLine()}${remindView()}${pendView()}${ringHtml(eaten,goal,sum('protein'),sum('carbs'),sum('fat'))}
+ return`${dayBar()}${cyView()}${streakLine()}${remindView()}${pendView()}${ringHtml(eaten,goal,sum('protein'),sum('carbs'),sum('fat'))}
  ${macroBars()}</div>
  ${suppView()}${stepsView()}<h2>Öğünler</h2><div class="card${S.macroFocus&&S.meals.length?' mfx-'+S.macroFocus:''}" style="padding:4px 16px">${list}</div>${fuelView()}${adviceView()}
  `}
@@ -476,15 +505,16 @@ function profileView(){
  <div class="macros"><div><b>${sn}</b><small>günlük seri</small></div><div><b>${dn}</b><small>kayıtlı gün (son 120 gün)</small></div>${b.weight_kg?`<div><b>${+b.weight_kg} kg</b><small>kilon</small></div>`:''}</div></div>
  <h2>Hedefim</h2>${planView()}
  <div class="row" style="margin:10px 0 4px;flex-wrap:wrap"><button class="btn sm" data-act="ps" data-id="body">Bilgilerimi düzenle</button><button class="btn ghost sm" data-act="wquick">Kilo ekle</button><button class="btn ghost sm" data-act="ps" data-id="calc">Nasıl hesaplandı?</button></div>
- <h2>Ayarlar</h2><div class="grp">${row('body','Vücut bilgilerim',b.height_cm?`${b.height_cm} cm, ${+b.weight_kg} kg`:'Henüz doldurulmadı')}${row('supp','Takviyelerim',(S.sp||[]).length?`${S.sp.length} seçili`:'Seçilmedi')}${row('notif','Bildirimler','Telefon bildirimi, türler, sessize alma')}${row('train','Antrenman günleri',(b.train_adj&&(b.train_days||[]).length)?`${b.train_days.length} gün, ayrı hedef açık`:'Kapalı')}${row('rec','Tariflerim',`${(S.rec||[]).length} tarif`)}${row('health','Apple Sağlık','Kilo ve adım aktarımı')}${row('ai','AI Durumu','Kota ve kullanılan model')}${row('look','Görünüm',tn)}${row('data','Verilerim','CSV indir, hesabı sil')}${row('about','Hakkında',`Sürüm ${VER}`)}</div>
+ <h2>Ayarlar</h2><div class="grp">${row('body','Vücut bilgilerim',b.height_cm?`${b.height_cm} cm, ${+b.weight_kg} kg`:'Henüz doldurulmadı')}${b.sex!=='m'?row('cycle','Döngü Takibi',b.cycle_on?'Açık':'Kapalı'):''}${row('supp','Takviyelerim',(S.sp||[]).length?`${S.sp.length} seçili`:'Seçilmedi')}${row('notif','Bildirimler','Telefon bildirimi, türler, sessize alma')}${row('train','Antrenman günleri',(b.train_adj&&(b.train_days||[]).length)?`${b.train_days.length} gün, ayrı hedef açık`:'Kapalı')}${row('rec','Tariflerim',`${(S.rec||[]).length} tarif`)}${row('health','Apple Sağlık','Kilo ve adım aktarımı')}${row('ai','AI Durumu','Kota ve kullanılan model')}${row('look','Görünüm',tn)}${row('data','Verilerim','CSV indir, hesabı sil')}${row('about','Hakkında',`Sürüm ${VER}`)}</div>
  <button class="link" style="color:var(--over)" data-act="logout">Çıkış yap</button>`}
 function profSheet(){
- const k=S.ps,T={calc:'Hedef nasıl hesaplandı?',train:'Antrenman günleri',rec:'Tariflerim',health:'Apple Sağlık',body:'Vücut bilgilerim',supp:'Takviyelerim',notif:'Bildirimler',look:'Görünüm',data:'Verilerim',about:'Hakkında',ai:'AI Durumu'}[k];let b='';
+ const k=S.ps,T={calc:'Hedef nasıl hesaplandı?',train:'Antrenman günleri',rec:'Tariflerim',health:'Apple Sağlık',body:'Vücut bilgilerim',supp:'Takviyelerim',notif:'Bildirimler',look:'Görünüm',data:'Verilerim',about:'Hakkında',ai:'AI Durumu',cycle:'Döngü Takibi'}[k];let b='';
  if(k==='body')b=`<div class="card">${bodyForm()}</div>`;
  else if(k==='supp')b=suppPrefView().replace(/^<h2>.*?<\/h2>/,'');
  else if(k==='notif')b=`<h2 style="margin-top:6px">Telefon bildirimleri</h2><small class="mute">Arkadaşın öğün eklediğinde, not ya da tepki bıraktığında uygulama kapalıyken de haber alırsın. Uygulamanın ana ekrana eklenmiş olması gerekir.</small><div class="row" style="margin:8px 0"><button class="btn sm" data-act="pushon">Aç</button><button class="btn ghost sm" data-act="pushoff">Kapat</button><button class="btn ghost sm" data-act="pushtest">Test et</button></div>${npView()}<label class="chk" style="margin-top:8px"><input type="checkbox" data-rem ${lsGet('rem_off')==='1'?'':'checked'}> Hatırlatıcıları göster (öğün eklemediysen, pazar günü haftalık özet)</label><label class="chk"><input type="checkbox" data-showon ${showOnline()?'checked':''}> Aktif olduğumu arkadaşlarım görsün (kapatırsan sen de onları aktif göremezsin)</label>`;
  else if(k==='look')b=`<div class="seg">${[['auto','Otomatik'],['light','Açık'],['dark','Koyu']].map(([x,t])=>`<button class="${(lsGet('theme')||'auto')===x?'on':''}" data-act="theme" data-id="${x}">${t}</button>`).join('')}</div><small class="mute">Otomatik, telefonunun ayarını izler.</small>`;
  else if(k==='ai')b=aiuView();
+ else if(k==='cycle')b=cySheet();
  else if(k==='data')b=`<button class="btn ghost" data-act="csv">Tüm öğünleri CSV olarak indir</button><small class="mute" style="display:block;margin:10px 0 16px">Verilerin Supabase'de duruyor. Haftalık otomatik yedek kurduysan ayrıca yedeklenir, kurmadıysan düzenli CSV almanı öneririm.</small><button class="link" style="color:var(--over);font-weight:500" data-act="delacc">Hesabımı ve verilerimi sil</button>`;
  else if(k==='calc')b=calcSheet();
  else if(k==='rec')b=recSheet();
@@ -520,6 +550,7 @@ function reportView(){
   <div class="card" style="margin-top:10px"><div class="macros"><div><b>${am('kcal')}</b><small>ort. kcal/gün</small></div><div><b>${lg.filter(x=>x.kcal<=g*1.1).length}/${lg.length}</b><small>bandı aşmayan gün</small></div></div>
   <div class="macros"><div class="k-p"><b>${am('p')} g</b><small>ort. protein</small></div><div class="k-c"><b>${am('c')} g</b><small>ort. karb.</small></div><div class="k-f"><b>${am('f')} g</b><small>ort. yağ</small></div></div></div>`}
  if(r==='week'&&ds)b+=weekCard();
+ if(ds&&r!=='weight'&&r!=='steps')b=cyNote()+b;
  return`<h1 style="margin:6px 0 14px">Rapor</h1>${insightView()}<div class="seg">${[['day','Günlük'],['week','Haftalık'],['month','Aylık'],['weight','Kilo'],['steps','Adım']].map(([k,t])=>`<button class="${r===k?'on':''}" data-act="rtab" data-id="${k}">${t}</button>`).join('')}</div>${b}`}
 app.addEventListener('change',async e=>{
  if(!e.target.matches('[data-av]'))return;const f=e.target.files[0];if(!f)return;
@@ -602,6 +633,8 @@ app.addEventListener('click',async e=>{
   const r=mine?.emoji===id?await q.delete().eq('meal_id',S.detail.id).eq('user_id',S.me.id):await q.upsert({meal_id:S.detail.id,user_id:S.me.id,emoji:id},{onConflict:'meal_id,user_id'});
   if(r.error)toast(trErr(r.error.message));loadRx(S.detail.id)}
  else if(a==='advice')askDay();
+ else if(a==='cyinfo'){S.cyOpen=!S.cyOpen;render()}
+ else if(a==='cytoday')saveCycle({cycle_on:true,cycle_start:dkey(new Date())});
  else if(a==='wdel'){await db.from('weights').delete().eq('user_id',S.me.id).eq('day',id);loadReport()}
  else if(a==='tophone'){toPhone(S.saved.f)}
  else if(a==='sclose'){S.saved=null;render()}
@@ -752,6 +785,9 @@ app.addEventListener('submit',async e=>{
   const g=calcGoal(b),r1=await db.from('body_info').upsert({id:S.me.id,...b});if(r1.error)return toast(trErr(r1.error.message));
   const r2=await db.from('profiles').update({daily_goal:g}).eq('id',S.me.id);if(r2.error)return toast(trErr(r2.error.message));
   S.body={...S.body,...b};S.p.daily_goal=g;S.ps=null;toast('Günlük hedefin '+g+' kcal.');render()}
+ if(k==='cycle'){const on=f.get('on')==='on',start=f.get('start')||null;
+  if(on&&!start)return toast('Son regl başlangıç tarihini seç.');
+  return saveCycle({cycle_on:on,cycle_start:start,cycle_len:Math.min(45,Math.max(21,Math.round(+f.get('len'))||28)),period_len:Math.min(10,Math.max(2,Math.round(+f.get('pl'))||5))})}
  if(k==='goal'){
   const g=Math.round(+f.get('g'));
   const r=await db.from('profiles').update({daily_goal:g}).eq('id',S.me.id);
@@ -789,7 +825,7 @@ async function shrinkPair(f){
  const[blob,full]=await sizes(f,[[1024,.8],[2048,.8]]),b64=await blobB64(blob);if(!b64)throw new Error('b64');
  return{blob,full,b64,orig:f,url:URL.createObjectURL(blob)}}
 const freePh=a=>{(a?.photos||[]).forEach(p=>{try{URL.revokeObjectURL(p.url)}catch{}});if(a?.prepUrl){try{URL.revokeObjectURL(a.prepUrl)}catch{}}};
-const VER='v47';
+const VER='v48';
 const mm=x=>{const f=v=>Math.round(x.grams*(+v||0)/100);return dt('cp')+'protein '+f(x.protein_per_100g)+' g '+dt('cc')+'karb. '+f(x.carbs_per_100g)+' g '+dt('cf')+'yağ '+f(x.fat_per_100g)+' g'};
 const im=x=>{const u=unitOf(x);return(u?`≈ ${Math.round(x.grams)} g, `:'')+Math.round(x.grams*(+x.kcal_per_100g||0)/100)+' kcal, '+mm(x)};
 function tot(){const it=S.ai.res.items,s=k=>it.reduce((a,x)=>a+x.grams*(+x[k]||0)/100,0);return{kcal:s('kcal_per_100g'),p:s('protein_per_100g'),c:s('carbs_per_100g'),f:s('fat_per_100g')}}
@@ -807,6 +843,7 @@ function aiView(){
  else if(!r.items?.length)b+=`<div class="empty">Yemek algılanamadı. Daha yakından ve aydınlıkta tekrar dene.</div><button class="btn ghost" data-act="aiclose">Kapat</button>`;
  else{const t=tot(),f=FJ[r.confidence]??.25;
   b+=`<h2 style="margin-top:14px">${esc(r.name||'Öğün')}</h2><div class="card"><div class="big" id="tk">${Math.round(t.kcal)}</div><small>kcal, <span id="tr">${Math.round(t.kcal*(1-f))} - ${Math.round(t.kcal*(1+f))} kcal arası</span> (güven: ${{recipe:'tarife göre',exact:'kesin, etiket',high:'yüksek',medium:'orta',low:'düşük'}[r.confidence]||'orta'})</small><small class="mute" style="display:block">${r.source?'Kaynak: '+esc(r.source):'Model: '+esc(r.model||"?")}</small><div class="macros"><div class="k-p"><b id="tp">${Math.round(t.p)} g</b><small>protein</small></div><div class="k-c"><b id="tc">${Math.round(t.c)} g</b><small>karbonhidrat</small></div><div class="k-f"><b id="tf">${Math.round(t.f)} g</b><small>yağ</small></div></div></div>
+  ${r.estimation_note?`<small class="mute" style="display:block;margin-top:6px;opacity:.7">${esc(String(r.estimation_note).slice(0,120))}</small>`:''}
   ${a.photos.length?`<button class="btn ghost sm" style="margin-top:10px" data-act="airetry">Hepsi yanlış: ipucu vererek tekrar analiz et</button>`:''}<h2>Gramları düzelt</h2>${r.items.map((x,i)=>`<div class="it"><div><b>${esc(x.name)}</b><small id="k${i}">${im(x)}</small>${(x.alt||[]).length?`<small class="mute">Belki: ${x.alt.slice(0,2).map((n,k)=>`<button class="mini" data-act="aialt" data-id="${i}:${k}">${esc(n)}</button>`).join(' ')}</small>`:''}<button class="mini" data-act="aifix" data-id="${i}">Bu ne? Düzelt</button></div><div class="row">${qtyInput('data-g',i,x)}<button class="x" data-act="aidel" data-id="${i}" aria-label="Kaldır">×</button></div></div>`).join('')}
   <small style="display:block;margin-top:10px">Eksik mi? Ekle:</small><div class="row" style="flex-wrap:wrap;margin:6px 0 12px">${PRE.map((p,i)=>`<button class="btn ghost sm" data-act="aiadd" data-id="${i}">${p.chip||p.name}</button>`).join('')}</div>
   ${r.questions?.length?`<div class="card" style="margin-bottom:12px"><b>Şunları kontrol et</b><ul>${r.questions.map(q=>`<li><small>${esc(q)}</small></li>`).join('')}</ul></div>`:''}
@@ -884,22 +921,42 @@ const hmm=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(Math.round(m
 const FK={c:[40,70],p:[90,130],f:[150,200]};
 /* öğün saatine ve makro dağılımına göre genel bir enerji ritmi tahmini: karbonhidrat hızlı, protein orta, yağ yavaş yayılır */
 function fuelView(){
- if(!S.meals.length||S.loadingDay)return'';
+ const now=new Date(),today=dkey(S.day)===dkey(now),nowT=now.getHours()*60+now.getMinutes(),night=nowT>=1350||nowT<300;
+ const box=(head,body)=>`<div class="card" style="margin-top:12px"><div class="row sp"><b>Yakıt ritmi</b>${head}</div>${body}</div>`;
+ const line=x=>`<p style="margin:6px 0 2px;font-size:14px">${x}</p>`;
+ if(S.loadingDay)return'';
+ if(!S.meals.length)return today?box('',line(night?'Dinlenme penceresi.':'İlk öğününle yakıt eğrisi canlanır.')):'';
  const T0=300,T1=1440,ker=(t,tp,tau)=>t<0?0:t<tp?t/tp:Math.exp(-(t-tp)/tau);
- const ms=S.meals.map(m=>{let p=+m.protein||0,c=+m.carbs||0,f=+m.fat||0;if(!p&&!c&&!f){p=m.kcal*.2/4;c=m.kcal*.5/4;f=m.kcal*.3/9}const d=new Date(m.eaten_at);return{t:d.getHours()*60+d.getMinutes(),c:c*4,p:p*4,f:f*9}});
+ const ms=S.meals.map(m=>{let p=+m.protein||0,c=+m.carbs||0,f=+m.fat||0;const fat=f;if(!p&&!c&&!f){p=m.kcal*.2/4;c=m.kcal*.5/4;f=m.kcal*.3/9}const d=new Date(m.eaten_at);return{t:d.getHours()*60+d.getMinutes(),kcal:+m.kcal||0,fat,c:c*4,p:p*4,f:f*9}});
+ const at=t=>ms.reduce((y,m)=>y+['c','p','f'].reduce((a,k)=>{const[tp,tau]=FK[k];return a+m[k]*ker(t-m.t,tp,tau)/(tp/2+tau)},0),0);
  const ys=[];let mx=0,pk=T0;
- for(let t=T0;t<=T1;t+=10){let y=0;for(const m of ms)for(const k of['c','p','f']){const[tp,tau]=FK[k];y+=m[k]*ker(t-m.t,tp,tau)/(tp/2+tau)}ys.push([t,y]);if(y>mx){mx=y;pk=t}}
+ for(let t=T0;t<=T1;t+=10){const y=at(t);ys.push([t,y]);if(y>mx){mx=y;pk=t}}
  if(!(mx>0))return'';
- const X=t=>2+(t-T0)/(T1-T0)*296,Y=y=>64-y/mx*52,pts=ys.map(([t,y])=>X(t).toFixed(1)+','+Y(y).toFixed(1)).join(' ');
- const today=dkey(S.day)===dkey(new Date()),nowT=new Date().getHours()*60+new Date().getMinutes(),last=Math.max(...ms.map(m=>m.t));
- const low=ys.find(([t,y])=>t>pk&&t>last&&y<mx*.3),dip=low&&(!today||low[0]>nowT-30)?low[0]:null;
- const lbl=[360,720,1080,1440].map(t=>`<text x="${X(t)}" y="77" font-size="9" text-anchor="${t===1440?'end':'middle'}" style="fill:var(--mute)">${t===1440?'24':String(t/60).padStart(2,'0')}</text>`).join('');
- return`<div class="card" style="margin-top:12px"><div class="row sp"><b>Yakıt ritmi</b><small class="mute">tahmini</small></div>
- <svg viewBox="0 0 300 80" width="100%" role="img" aria-label="Gün içi tahmini enerji ritmi, en yüksek yaklaşık ${hmm(pk)}"><defs><linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--acc);stop-opacity:.4"/><stop offset="1" style="stop-color:var(--acc);stop-opacity:0"/></linearGradient></defs>
- <polygon points="${X(T0)},64 ${pts} ${X(T1)},64" fill="url(#fg)"/><polyline points="${pts}" fill="none" style="stroke:var(--acc)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
- ${today&&nowT>=T0?`<line x1="${X(nowT)}" x2="${X(nowT)}" y1="8" y2="64" style="stroke:var(--mute)" stroke-width="1" stroke-dasharray="3 3"/>`:''}<circle cx="${X(pk)}" cy="${Y(mx)}" r="3.5" style="fill:var(--acc)"/>${lbl}</svg>
- <small style="display:block">Eğri yaklaşık ${hmm(pk)} civarında zirve yapıyor${dip?`, ${hmm(dip)} sonrasında yumuşuyor (hafif açlık hissi gelebilecek pencere)`:''}.</small>
- <small class="mute" style="display:block;margin-top:4px">Öğün saatlerine ve makro dağılımına göre genel bir ritim tahmini. Kişiye özel ölçüm ya da tıbbi bilgi değildir.</small></div>`}
+ /* yüzde: günün tepesi; küçük bir atıştırmalık %100 görünmesin diye tipik bir öğün tepesi alt sınır */
+ const ref=Math.max(mx,.0064*dayGoal()*.25),level=t=>Math.min(100,Math.round(at(t)/ref*100));
+ const X=t=>12+(t-T0)/(T1-T0)*276,Y=y=>70-y/mx*50,pts=ys.map(([t,y])=>X(t).toFixed(1)+','+Y(y).toFixed(1)).join(' ');
+ const past=ms.filter(m=>m.t<=nowT),last=past.length?past.reduce((a,m)=>m.t>a.t?m:a):null;
+ const pct=today?level(nowT):null,since=last?nowT-last.t:null;
+ const big=last&&(last.kcal>=Math.max(450,dayGoal()*.25)||last.fat>=25),wait=!last?0:big?(last.fat>=25?150:120):since<=60?60:45;
+ let win=null;
+ if(today&&last){const s=last.t+wait;let e=s;while(e<Math.min(last.t+wait+120,1350)&&level(e)>=35)e+=10;if(level(s)>=45&&e-s>=20)win=[Math.max(s,T0),Math.min(e,1350)]}
+ let tip='';
+ if(today){
+  if(night)tip='Dinlenme penceresi: gün sakince kapanıyor.';
+  else if(!last)tip='İlk öğününle yakıt eğrisi canlanır.';
+  else if(since<wait)tip=`Sindirim ${since<=60?'yeni başladı':'sürüyor'}; spor için ${hmm(last.t+wait)} sonrası daha rahat olur.`;
+  else if(pct<35)tip='Yakıt seviyesi düşük; spor öncesi hafif bir atıştırmalık performansını destekler.';
+  else if(pct>=55&&since<=180)tip=pct<=90?'Spora şu an gitsen iyi olur: enerji dengeli, sindirim rahat.':'Yakıt yüksek; spor için uygun bir an.';
+  else tip='Yakıt orta düzeyde; hafif ya da orta tempo rahat gelebilir.'}
+ const lbl=[360,540,720,900,1080,1260,1440].map(t=>`<text x="${X(t)}" y="84" font-size="9" text-anchor="middle" style="fill:var(--mute)">${String(t/60).padStart(2,'0')}</text>`).join('');
+ const nowMark=today&&nowT>=T0?`<line x1="${X(nowT)}" x2="${X(nowT)}" y1="14" y2="70" style="stroke:var(--ink)" stroke-width="1" opacity=".55"/><circle cx="${X(nowT)}" cy="${Y(at(nowT))}" r="3.5" style="fill:var(--ink)"/><text x="${Math.min(284,Math.max(16,X(nowT)))}" y="10" font-size="10" font-weight="700" text-anchor="middle" style="fill:var(--ink)">${hmm(nowT)}</text>`:'';
+ return box(today?`<b style="font:700 24px ui-serif,'New York',Georgia,serif" aria-label="Tahmini yakıt yüzde ${pct}">%${pct}</b>`:'<small class="mute">tahmini</small>',
+ `<svg viewBox="0 0 300 88" width="100%" role="img" aria-label="Gün içi tahmini enerji ritmi, en yüksek yaklaşık ${hmm(pk)}"><defs><linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--acc);stop-opacity:.4"/><stop offset="1" style="stop-color:var(--acc);stop-opacity:0"/></linearGradient></defs>
+ ${win?`<rect x="${X(win[0])}" y="16" width="${X(win[1])-X(win[0])}" height="54" rx="4" style="fill:var(--sand)" opacity=".18"/>`:''}
+ <polygon points="${X(T0)},70 ${pts} ${X(T1)},70" fill="url(#fg)"/><polyline points="${pts}" fill="none" style="stroke:var(--acc)" stroke-width="2" stroke-linejoin="round"/>${nowMark}${lbl}</svg>
+ ${tip?line(tip):line(`En yüksek nokta yaklaşık ${hmm(pk)}.`)}
+ <small class="mute" style="display:block">${win?`Kum rengi alan: spor için tahmini rahat aralık (${hmm(win[0])} ile ${hmm(win[1])}). `:''}Öğünün kaydedildiği saate ve makrolara göre tahmin; ölçüm ya da tıbbi bilgi değil.</small>`)}
+setInterval(()=>{if(S.me&&S.tab==='today')liveDraw()},300000);
 /* haftalık kör nokta kartı: haftada bir, sonuç saklanır */
 const weekKey=()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return dkey(d)};
 const insightView=()=>{const i=S.ins;return i?`<div class="card ins" role="note"><div class="row sp"><small class="ins-k">HAFTANIN NOTU</small><button class="x" data-act="insx" aria-label="Kartı kapat">×</button></div><h3 class="ins-t">${esc(i.title)}</h3><p>${esc(i.body)}</p>${i.basis?`<small class="mute">${esc(i.basis)}</small>`:''}</div>`:''};
@@ -1002,7 +1059,7 @@ function weightView(){
  if(w.length>1){const v=w.map(x=>+x.kg),mn=Math.min(...v)-.5,mx=Math.max(...v)+.5,X=i=>10+i*280/(w.length-1),Y=y=>110-(y-mn)/(mx-mn)*100;
   ch=`<svg viewBox="0 0 300 120" width="100%" role="img" aria-label="Kilo grafiği"><polyline fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round" points="${v.map((y,i)=>X(i)+','+Y(y)).join(' ')}"/>${v.map((y,i)=>`<circle cx="${X(i)}" cy="${Y(y)}" r="3.5" fill="var(--acc)"/>`).join('')}</svg>`}
  const d=w.length>1?+(last.kg-w[0].kg):0;
- return`<form data-form="weight" class="card"><label>Bugünkü kilon (kg)</label><input type="number" name="kg" step="0.1" min="30" max="300" inputmode="decimal" required value="${last?.kg??''}"><button class="btn">Kaydet</button><small class="mute" style="display:block;margin-top:8px">Haftada bir, aynı saatte tartılmak en sağlıklısı. Kaydedince günlük hedefin de yeniden hesaplanır.</small></form>
+ return`${cyNote()}<form data-form="weight" class="card"><label>Bugünkü kilon (kg)</label><input type="number" name="kg" step="0.1" min="30" max="300" inputmode="decimal" required value="${last?.kg??''}"><button class="btn">Kaydet</button><small class="mute" style="display:block;margin-top:8px">Haftada bir, aynı saatte tartılmak en sağlıklısı. Kaydedince günlük hedefin de yeniden hesaplanır.</small></form>
  ${w.length?`<div class="card" style="margin-top:10px"><div class="row sp"><div><div class="big">${+last.kg}<small> kg</small></div><small>${last.day}</small></div>${w.length>1?`<div style="text-align:right"><b>${d>0?'+':''}${d.toFixed(1)} kg</b><small style="display:block">${w[0].day} tarihinden beri</small></div>`:''}</div>${ch}</div>
  <h2>Kayıtlar</h2><div class="card" style="padding:4px 16px">${S.wt.slice(0,10).map(x=>`<div class="it"><b>${x.day}</b><span class="row"><span class="k">${+x.kg} kg</span><button class="x" data-act="wdel" data-id="${x.day}" aria-label="Sil">×</button></span></div>`).join('')}</div>`:emptyView('scale','Henüz kilo kaydı yok','Yukarıdaki kutuya kilonu yazıp kaydet, grafik burada belirir.')}`}
 /* ---------- v8 ---------- */
