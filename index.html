@@ -191,7 +191,7 @@ textarea{width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radi
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--lav:#C9A0F0;--ok:#4CC9AE}}
 .bars i.over{background:var(--lav)}
 .amb{position:relative;overflow:hidden;isolation:isolate}
-.amb::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(120% 90% at 100% 0,var(--tint),transparent 70%)}
+.card.amb{background-image:none}
 .tm{--tint:rgba(255,176,46,.16)}.td{--tint:rgba(150,170,170,.07)}.te{--tint:rgba(88,70,200,.18)}.tn{--tint:rgba(50,60,150,.16)}
 .ring circle{transition:stroke .6s}
 .liq{transition:transform .9s cubic-bezier(.2,.8,.2,1)}.wave{animation:wave 4s linear infinite}@keyframes wave{to{transform:translateX(-46px)}}
@@ -261,7 +261,7 @@ li.m.dim .swc>*{opacity:.4}
 :root{--clay:#A0563F;--sand:#8C7650}
 :root[data-theme=dark]{--clay:#D08A72;--sand:#C9B48A}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--clay:#D08A72;--sand:#C9B48A}}
-.cyf{border-top:1px solid var(--line);margin-top:10px}.cyf .cyc{margin:4px 0 2px;padding-left:10px}.cyf.solo{border:0;margin:0}.cyr{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}.cyb{border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-height:40px;font-size:14px;font-weight:600}.cyr input{font:inherit;padding:7px 10px;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.cyf{border-top:1px solid var(--line);margin-top:10px}.cyf .cyc{margin:4px 0 2px;padding-left:10px}.cyf.solo{border:0;margin:0}.cya{margin-left:auto;font-size:20px;line-height:1;color:var(--mute);transition:transform .2s}.cy[aria-expanded=true] .cya{transform:rotate(90deg)}.cyr{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}.cyb{border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-height:40px;font-size:14px;font-weight:600}.cyr input{font:inherit;padding:7px 10px;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 .cy{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;text-align:left;font:600 14px ui-serif,"New York",Georgia,serif;color:var(--sand)}
 .cy i{width:7px;height:7px;border-radius:50%;background:var(--clay)}
 .cyc{border-left:3px solid var(--sand);margin-bottom:12px;font-size:14px}
@@ -451,7 +451,7 @@ function cyQuick(k){
  cyApply({cycle_start:d,cycle_period_days:null})}
 function cyView(solo){
  const c=cyInfo(S.day);if(!c)return'';
- return`<div class="cyf${solo?' solo':''}"><button class="cy" data-act="cyinfo" aria-expanded="${!!S.cyOpen}"><i></i>${c.ph}, ${c.day}. gün${c.est?' (tahmini)':''}</button>${S.cyOpen?`<div class="cyc">${CYT[c.ph]}<small class="mute" style="display:block;margin-top:6px">${c.old?'Son regl tarihi eski görünüyor, Profil’den güncelleyebilirsin. ':''}Takvime dayalı genel bir tahmindir; kişiden kişiye değişir, hormonal yöntem kullanırken geçerli olmayabilir. Gebelikten korunma ya da tıbbi karar için kullanılmaz.</small>${cyActions(c)}</div>`:''}${S.cyUndo?'<div class="cyr" role="status"><small class="mute">Güncellendi.</small><button class="cyb" data-act="cyundo">Geri al</button></div>':''}</div>`}
+ return`<div class="cyf${solo?' solo':''}"><button class="cy" data-act="cyinfo" aria-expanded="${!!S.cyOpen}"><i></i>${c.ph}, ${c.day}. gün${c.est?' (tahmini)':''}<span class="cya" aria-hidden="true">›</span></button>${S.cyOpen?`<div class="cyc">${CYT[c.ph]}<small class="mute" style="display:block;margin-top:6px">${c.old?'Son regl tarihi eski görünüyor, Profil’den güncelleyebilirsin. ':''}Takvime dayalı genel bir tahmindir; kişiden kişiye değişir, hormonal yöntem kullanırken geçerli olmayabilir. Gebelikten korunma ya da tıbbi karar için kullanılmaz.</small>${cyActions(c)}</div>`:''}${S.cyUndo?'<div class="cyr" role="status"><small class="mute">Güncellendi.</small><button class="cyb" data-act="cyundo">Geri al</button></div>':''}</div>`}
 /* yakıt kartı yoksa (yükleniyor ya da boş geçmiş gün) satır kendi küçük kartında durur */
 const cySolo=()=>{const c=cyView(true);return c?`<div class="card" style="margin-top:12px;padding:4px 16px">${c}</div>`:''};
 const cyNote=()=>cyInfo(new Date())?.water?'<div class="card cyc">Döngünün bu döneminde geçici su tutumu olağandır; ana eğilimi birkaç gün sonra değerlendirmek daha sağlıklı olur.</div>':'';
@@ -857,7 +857,7 @@ async function shrinkPair(f){
  const[blob,full]=await sizes(f,[[1024,.8],[2048,.8]]),b64=await blobB64(blob);if(!b64)throw new Error('b64');
  return{blob,full,b64,orig:f,url:URL.createObjectURL(blob)}}
 const freePh=a=>{(a?.photos||[]).forEach(p=>{try{URL.revokeObjectURL(p.url)}catch{}});if(a?.prepUrl){try{URL.revokeObjectURL(a.prepUrl)}catch{}}};
-const VER='v50';
+const VER='v51';
 const mm=x=>{const f=v=>Math.round(x.grams*(+v||0)/100);return dt('cp')+'protein '+f(x.protein_per_100g)+' g '+dt('cc')+'karb. '+f(x.carbs_per_100g)+' g '+dt('cf')+'yağ '+f(x.fat_per_100g)+' g'};
 const im=x=>{const u=unitOf(x);return(u?`≈ ${Math.round(x.grams)} g, `:'')+Math.round(x.grams*(+x.kcal_per_100g||0)/100)+' kcal, '+mm(x)};
 function tot(){const it=S.ai.res.items,s=k=>it.reduce((a,x)=>a+x.grams*(+x[k]||0)/100,0);return{kcal:s('kcal_per_100g'),p:s('protein_per_100g'),c:s('carbs_per_100g'),f:s('fat_per_100g')}}
