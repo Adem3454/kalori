@@ -261,7 +261,8 @@ li.m.dim .swc>*{opacity:.4}
 :root{--clay:#A0563F;--sand:#8C7650}
 :root[data-theme=dark]{--clay:#D08A72;--sand:#C9B48A}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--clay:#D08A72;--sand:#C9B48A}}
-.cy{display:flex;align-items:center;gap:8px;margin:-4px 0 10px;padding:4px 0;font:600 14px ui-serif,"New York",Georgia,serif;color:var(--sand)}
+.cyf{border-top:1px solid var(--line);margin-top:10px}.cyf .cyc{margin:4px 0 2px;padding-left:10px}.cyf.solo{border:0;margin:0}.cyr{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}.cyb{border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-height:40px;font-size:14px;font-weight:600}.cyr input{font:inherit;padding:7px 10px;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.cy{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;text-align:left;font:600 14px ui-serif,"New York",Georgia,serif;color:var(--sand)}
 .cy i{width:7px;height:7px;border-radius:50%;background:var(--clay)}
 .cyc{border-left:3px solid var(--sand);margin-bottom:12px;font-size:14px}
 </style></head>
@@ -418,12 +419,41 @@ function cyInfo(date){
  const b=S.body;if(!b?.cycle_on||b.sex==='m'||!b.cycle_start)return null;
  const len=+b.cycle_len||28,pl=+b.period_len||5,diff=Math.round((Date.parse(dkey(date))-Date.parse(b.cycle_start))/864e5);
  if(diff<0)return null;
- const day=diff%len+1,ov=len-14,ph=day<=pl?'Regl':day<ov-1?'Foliküler':day<=ov+1?'Ovülasyon':'Luteal';
- return{day,ph,water:day<=pl||day>len-5,est:diff>=len,old:diff>=2*len}}
+ const p=diff<len&&b.cycle_period_days?+b.cycle_period_days:pl;
+ const day=diff%len+1,ov=len-14,ph=day<=p?'Regl':day<ov-1?'Foliküler':day<=ov+1?'Ovülasyon':'Luteal';
+ return{day,ph,p,water:day<=p||day>len-5,est:diff>=len,old:diff>=2*len}}
 const CYT={Regl:'Enerji bazı günler daha düşük olabilir. İştah değişebilir, su tutumu ilk günlerden sonra genellikle azalır.','Foliküler':'Birçok kişide enerji toparlanır, iştah daha dengeli seyreder.','Ovülasyon':'Enerji çoğu zaman iyi düzeydedir. Hafif şişkinlik hissedilebilir.',Luteal:'İştah ve atıştırma isteği artabilir, ilerleyen günlerde su tutumu ve yorgunluk olabilir. Bunlar olağandır.'};
-function cyView(){
+/* v50: döngü satırından hızlı kontroller. Profildeki ortalamalar değişmez. */
+const cyDay=n=>{const d=new Date();d.setDate(d.getDate()-n);return dkey(d)};
+function cyActions(c){
+ if(dkey(S.day)!==cyDay(0))return'';
+ const b=(k,t)=>`<button class="cyb" data-act="cyq" data-id="${k}">${t}</button>`,row=x=>`<div class="cyr">${x}</div>`;
+ let h='';
+ if(!c.est&&c.ph==='Regl'){if(c.day>=2)h+=row(b('end','Regl bitti'))}
+ else{if(!c.est&&c.day>c.p&&c.day<=c.p+4&&c.day<=15)h+=row(b('more','Hâlâ devam ediyor'));
+  h+=`<small class="mute" style="display:block;margin-top:8px">Regl başladı:</small>`+row(b('s0','Bugün')+b('s1','Dün')+b('pick','Tarih seç'))}
+ if(!c.est&&c.ph==='Regl')h+=`<button class="mini" data-act="cyq" data-id="pick">Başlangıcı düzenle</button>`;
+ if(S.cyPick)h+=row(`<input type="date" data-cyd aria-label="Regl başlangıç tarihi" max="${cyDay(0)}" value="${S.body.cycle_start}">`+b('date','Kaydet'));
+ return h}
+async function cyApply(v){
+ if(S.cyBusy)return;S.cyBusy=true;
+ const prev={cycle_start:S.body.cycle_start,cycle_period_days:S.body.cycle_period_days??null};
+ S.cyPick=false;const ok=await saveCycle(v,true);S.cyBusy=false;
+ if(ok)cyUndoShow(prev)}
+function cyUndoShow(prev){clearTimeout(S.cyTm);S.cyUndo=prev;render();S.cyTm=setTimeout(()=>{S.cyUndo=null;render()},8000)}
+function cyQuick(k){
+ const c=cyInfo(new Date());if(!c)return;
+ if(k==='pick'){S.cyPick=!S.cyPick;return render()}
+ if(k==='end')return cyApply({cycle_period_days:Math.max(1,Math.min(15,c.day-1))});
+ if(k==='more')return cyApply({cycle_period_days:Math.min(15,c.day)});
+ const d=k==='date'?document.querySelector('[data-cyd]')?.value:cyDay(k==='s1'?1:0);
+ if(!d||d>cyDay(0))return toast('Bugün ya da geçmiş bir tarih seç.');
+ cyApply({cycle_start:d,cycle_period_days:null})}
+function cyView(solo){
  const c=cyInfo(S.day);if(!c)return'';
- return`<button class="cy" data-act="cyinfo" aria-expanded="${!!S.cyOpen}"><i></i>${c.ph}, ${c.day}. gün${c.est?' (tahmini)':''}</button>${S.cyOpen?`<div class="card cyc">${CYT[c.ph]}<small class="mute" style="display:block;margin-top:6px">${c.old?'Son regl tarihi eski görünüyor, Profil’den güncelleyebilirsin. ':''}Takvime dayalı genel bir tahmindir; kişiden kişiye değişir, hormonal yöntem kullanırken geçerli olmayabilir. Gebelikten korunma ya da tıbbi karar için kullanılmaz.</small></div>`:''}`}
+ return`<div class="cyf${solo?' solo':''}"><button class="cy" data-act="cyinfo" aria-expanded="${!!S.cyOpen}"><i></i>${c.ph}, ${c.day}. gün${c.est?' (tahmini)':''}</button>${S.cyOpen?`<div class="cyc">${CYT[c.ph]}<small class="mute" style="display:block;margin-top:6px">${c.old?'Son regl tarihi eski görünüyor, Profil’den güncelleyebilirsin. ':''}Takvime dayalı genel bir tahmindir; kişiden kişiye değişir, hormonal yöntem kullanırken geçerli olmayabilir. Gebelikten korunma ya da tıbbi karar için kullanılmaz.</small>${cyActions(c)}</div>`:''}${S.cyUndo?'<div class="cyr" role="status"><small class="mute">Güncellendi.</small><button class="cyb" data-act="cyundo">Geri al</button></div>':''}</div>`}
+/* yakıt kartı yoksa (yükleniyor ya da boş geçmiş gün) satır kendi küçük kartında durur */
+const cySolo=()=>{const c=cyView(true);return c?`<div class="card" style="margin-top:12px;padding:4px 16px">${c}</div>`:''};
 const cyNote=()=>cyInfo(new Date())?.water?'<div class="card cyc">Döngünün bu döneminde geçici su tutumu olağandır; ana eğilimi birkaç gün sonra değerlendirmek daha sağlıklı olur.</div>':'';
 function cySheet(){const b=S.body||{};
  return`<form data-form="cycle"><label class="chk"><input type="checkbox" name="on" ${b.cycle_on?'checked':''}> Döngü takibi açık</label>
@@ -432,18 +462,18 @@ function cySheet(){const b=S.body||{};
  <label>Ortalama regl süresi (gün)</label><input type="number" name="pl" min="2" max="10" value="${b.period_len||5}">
  <button class="btn">Kaydet</button></form><button class="btn ghost" style="margin-top:8px" data-act="cytoday">Bugün başladı</button>
  <small class="mute" style="display:block;margin-top:10px">Arkadaşların göremez. Kalori hedefini değiştirmez.</small>`}
-async function saveCycle(v){
+async function saveCycle(v,quiet){
  const r=await db.from('body_info').upsert({id:S.me.id,...v});
- if(r.error){toast('Kaydedilemedi. update21.sql çalıştırıldı mı?');return}
- S.body={...S.body,...v};cset('c_body',S.body);toast('Kaydedildi.');render()}
+ if(r.error){toast('Kaydedilemedi. Bağlantını ve update22.sql’i kontrol et.');return false}
+ S.body={...S.body,...v};cset('c_body',S.body);if(!quiet)toast('Kaydedildi.');render();return true}
 function todayView(){
  if(S.macroFocus&&S.macroSig!==sig())S.macroFocus=null; /* öğün eklenip silinince vurgu temizlenir */
  const sum=k=>Math.round(S.meals.reduce((s,m)=>s+(+m[k]||0),0));
  const eaten=sum('kcal'),goal=dayGoal(),left=goal-eaten,over=left<0,C=2*Math.PI*54;
  const list=mealList();
- return`${dayBar()}${cyView()}${streakLine()}${remindView()}${pendView()}${ringHtml(eaten,goal,sum('protein'),sum('carbs'),sum('fat'))}
+ return`${dayBar()}${streakLine()}${remindView()}${pendView()}${ringHtml(eaten,goal,sum('protein'),sum('carbs'),sum('fat'))}
  ${macroBars()}</div>
- ${suppView()}${stepsView()}<h2>Öğünler</h2><div class="card${S.macroFocus&&S.meals.length?' mfx-'+S.macroFocus:''}" style="padding:4px 16px">${list}</div>${fuelView()}${adviceView()}
+ ${suppView()}${stepsView()}<h2>Öğünler</h2><div class="card${S.macroFocus&&S.meals.length?' mfx-'+S.macroFocus:''}" style="padding:4px 16px">${list}</div>${fuelView()||cySolo()}${adviceView()}
  `}
 
 const SK='<div class="card skel" style="margin-bottom:12px"><div class="sk w40"></div><div class="sk w70"></div><div class="sk w60"></div></div>';
@@ -634,7 +664,9 @@ app.addEventListener('click',async e=>{
   if(r.error)toast(trErr(r.error.message));loadRx(S.detail.id)}
  else if(a==='advice')askDay();
  else if(a==='cyinfo'){S.cyOpen=!S.cyOpen;render()}
- else if(a==='cytoday')saveCycle({cycle_on:true,cycle_start:dkey(new Date())});
+ else if(a==='cytoday')saveCycle({cycle_on:true,cycle_start:dkey(new Date()),cycle_period_days:null});
+ else if(a==='cyq')cyQuick(id);
+ else if(a==='cyundo'){const v=S.cyUndo;if(v){clearTimeout(S.cyTm);S.cyUndo=null;saveCycle(v,true).then(ok=>{if(ok)toast('Geri alındı.');else cyUndoShow(v)})}}
  else if(a==='wdel'){await db.from('weights').delete().eq('user_id',S.me.id).eq('day',id);loadReport()}
  else if(a==='tophone'){toPhone(S.saved.f)}
  else if(a==='sclose'){S.saved=null;render()}
@@ -787,7 +819,7 @@ app.addEventListener('submit',async e=>{
   S.body={...S.body,...b};S.p.daily_goal=g;S.ps=null;toast('Günlük hedefin '+g+' kcal.');render()}
  if(k==='cycle'){const on=f.get('on')==='on',start=f.get('start')||null;
   if(on&&!start)return toast('Son regl başlangıç tarihini seç.');
-  return saveCycle({cycle_on:on,cycle_start:start,cycle_len:Math.min(45,Math.max(21,Math.round(+f.get('len'))||28)),period_len:Math.min(10,Math.max(2,Math.round(+f.get('pl'))||5))})}
+  return saveCycle({cycle_on:on,cycle_start:start,...(start!==(S.body?.cycle_start||null)?{cycle_period_days:null}:{}),cycle_len:Math.min(45,Math.max(21,Math.round(+f.get('len'))||28)),period_len:Math.min(10,Math.max(2,Math.round(+f.get('pl'))||5))})}
  if(k==='goal'){
   const g=Math.round(+f.get('g'));
   const r=await db.from('profiles').update({daily_goal:g}).eq('id',S.me.id);
@@ -825,7 +857,7 @@ async function shrinkPair(f){
  const[blob,full]=await sizes(f,[[1024,.8],[2048,.8]]),b64=await blobB64(blob);if(!b64)throw new Error('b64');
  return{blob,full,b64,orig:f,url:URL.createObjectURL(blob)}}
 const freePh=a=>{(a?.photos||[]).forEach(p=>{try{URL.revokeObjectURL(p.url)}catch{}});if(a?.prepUrl){try{URL.revokeObjectURL(a.prepUrl)}catch{}}};
-const VER='v48';
+const VER='v50';
 const mm=x=>{const f=v=>Math.round(x.grams*(+v||0)/100);return dt('cp')+'protein '+f(x.protein_per_100g)+' g '+dt('cc')+'karb. '+f(x.carbs_per_100g)+' g '+dt('cf')+'yağ '+f(x.fat_per_100g)+' g'};
 const im=x=>{const u=unitOf(x);return(u?`≈ ${Math.round(x.grams)} g, `:'')+Math.round(x.grams*(+x.kcal_per_100g||0)/100)+' kcal, '+mm(x)};
 function tot(){const it=S.ai.res.items,s=k=>it.reduce((a,x)=>a+x.grams*(+x[k]||0)/100,0);return{kcal:s('kcal_per_100g'),p:s('protein_per_100g'),c:s('carbs_per_100g'),f:s('fat_per_100g')}}
@@ -922,7 +954,7 @@ const FK={c:[40,70],p:[90,130],f:[150,200]};
 /* öğün saatine ve makro dağılımına göre genel bir enerji ritmi tahmini: karbonhidrat hızlı, protein orta, yağ yavaş yayılır */
 function fuelView(){
  const now=new Date(),today=dkey(S.day)===dkey(now),nowT=now.getHours()*60+now.getMinutes(),night=nowT>=1350||nowT<300;
- const box=(head,body)=>`<div class="card" style="margin-top:12px"><div class="row sp"><b>Yakıt ritmi</b>${head}</div>${body}</div>`;
+ const box=(head,body)=>`<div class="card" style="margin-top:12px"><div class="row sp"><b>Yakıt ritmi</b>${head}</div>${body}${cyView()}</div>`;
  const line=x=>`<p style="margin:6px 0 2px;font-size:14px">${x}</p>`;
  if(S.loadingDay)return'';
  if(!S.meals.length)return today?box('',line(night?'Dinlenme penceresi.':'İlk öğününle yakıt eğrisi canlanır.')):'';

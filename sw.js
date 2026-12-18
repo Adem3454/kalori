@@ -1,4 +1,4 @@
-const C='kalori-v8',F=['./','index.html','config.js','manifest.webmanifest','icon-180.png'];
+const C='kalori-v10',F=['./','index.html','config.js','manifest.webmanifest','icon-180.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 self.addEventListener('fetch',e=>{
