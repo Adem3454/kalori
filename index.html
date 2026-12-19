@@ -970,7 +970,7 @@ async function shrinkPair(f){
  const[blob,full]=await sizes(f,[[1024,.8],[2048,.8]]),b64=await blobB64(blob);if(!b64)throw new Error('b64');
  return{blob,full,b64,orig:f,url:URL.createObjectURL(blob)}}
 const freePh=a=>{(a?.photos||[]).forEach(p=>{try{URL.revokeObjectURL(p.url)}catch{}});if(a?.prepUrl){try{URL.revokeObjectURL(a.prepUrl)}catch{}}};
-const VER='v55';
+const VER='v56';
 const mm=x=>{const f=v=>Math.round(x.grams*(+v||0)/100);return dt('cp')+'protein '+f(x.protein_per_100g)+' g '+dt('cc')+'karb. '+f(x.carbs_per_100g)+' g '+dt('cf')+'yağ '+f(x.fat_per_100g)+' g'};
 const im=x=>{const u=unitOf(x);return(u?`≈ ${Math.round(x.grams)} g, `:'')+Math.round(x.grams*(+x.kcal_per_100g||0)/100)+' kcal, '+mm(x)};
 function tot(){const it=S.ai.res.items,s=k=>it.reduce((a,x)=>a+x.grams*(+x[k]||0)/100,0);return{kcal:s('kcal_per_100g'),p:s('protein_per_100g'),c:s('carbs_per_100g'),f:s('fat_per_100g')}}
@@ -1123,18 +1123,24 @@ function fuelSvg(M,F,big){
  const now=c?`<line x1="${X(c.t)}" x2="${X(c.t)}" y1="14" y2="${H+14}" style="stroke:var(--ink)" opacity=".55"/><circle cx="${X(c.t)}" cy="${Y(c.u)}" r="3.5" style="fill:var(--ink)"/><text x="${Math.min(284,Math.max(16,X(c.t)))}" y="10" font-size="10" font-weight="700" text-anchor="middle" style="fill:var(--ink)">${hmm(F.nowT)}</text>`:'';
  const cur=big?`<line id="frl" x1="0" x2="0" y1="14" y2="${H+14}" style="stroke:var(--ink);display:none" stroke-width="1.5"/>`:'';
  return`<svg class="${big?'fsvg':''}" viewBox="0 0 300 ${H+34}" width="100%" role="img" aria-label="Gün içi tahmini kullanılabilir yakıt"><defs><linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--acc);stop-opacity:.4"/><stop offset="1" style="stop-color:var(--acc);stop-opacity:0"/></linearGradient></defs>${gp}<polygon points="${X(300)},${H+14} ${pts(R)} ${X(1440)},${H+14}" fill="url(#fg)"/><polyline points="${pts(past)}" fill="none" style="stroke:var(--acc)" stroke-width="2" stroke-linejoin="round"/>${fut.length?`<polyline points="${pts(fut)}" fill="none" style="stroke:var(--acc)" stroke-width="2" stroke-dasharray="4 4" opacity=".8"/>`:''}${cafL}${mk}${now}${cur}${lbl}</svg>`}
+/* idman önerisi: idmanı iptal ettirmez ya da yürüyüşe çevirmez; yapacağın idmandan verim almaya odaklanır */
+function sportAdv(M,F){
+ const R=M.rows,H=hmm,now=F.nowT,c=F.cur;
+ if(now>=1320||now<300)return'Geç saatte yoğun idman uykuyu erteleyebilir; yarına dinlenik girmek toparlanmayı hızlandırır.';
+ if(S.body?.cycle_on&&S.body.sex!=='m'&&(cyLog().includes('dusuk')||cyLog().includes('kramp')))return'Bugün düşük enerji/kramp işaretledin; yükü hissine göre ayarlamak veya dinlenmek iyi gelebilir.';
+ if(!F.last)return'İlk öğününden sonra idman penceresi netleşir.';
+ if(c.dl>=.8)return`Mide şu an yoğun; idmanı ~45–60 dk sonraya (~${H(Math.round((now+50)/5)*5)}) bırakmak performansı ve rahatlığı artırır.`;
+ if(c.u<35)return'Yakıt düşük görünüyor; idmandan 30–45 dk önce 25–30 g hızlı karbonhidrat + su/tuz güç düşüşünü önler.';
+ const ok=r=>r.u>=60&&r.dl<.3,s2=R.find(r=>r.t>=now&&r.t<=1320&&ok(r));
+ if(s2){let e=s2.t;while(e<s2.t+120&&R.find(r=>r.t===e+10&&ok(r)))e+=10;return`Ağırlık ve yüksek tempo için ideal pencere: ${H(s2.t)} – ${H(e+10)}.`}
+ return'Yakıt orta düzeyde; idmandan 30–45 dk önce küçük bir atıştırmalık performansı destekler.'}
 function fuelView(){
  if(S.loadingDay)return'';
  const today=dkey(S.day)===dkey(new Date()),n=new Date(),nowT=n.getHours()*60+n.getMinutes(),night=nowT>=1350||nowT<300,line=x=>`<p style="margin:6px 0 2px;font-size:14px">${x}</p>`;
  const box=(head,body)=>`<div class="card tap" style="margin-top:12px" data-act="fuelopen" role="button" aria-label="Yakıt ritmi detayı"><div class="row sp"><b>Yakıt ritmi</b>${head}</div>${body}${cyView()}</div>`;
  if(!S.meals.length)return today?box('',line(night?'Dinlenme penceresi.':'İlk öğününle yakıt eğrisi canlanır.')):'';
  const M=fuelModel(),F=fuelNow(M,today),c=F.cur;let tip='';
- if(today){const cy=cyInfo(n),lg=cyLog(),soft=cy?.ph==='Regl'||lg.includes('dusuk')||lg.includes('kramp');
-  if(night)tip='Dinlenme penceresi: gün sakince kapanıyor.';
-  else if(soft)tip='Bugün yoğun antrenman yerine hafif yürüyüş, esneme veya dinlenme bedenine daha iyi gelebilir.';
-  else if(F.last&&c.dl>=.8)tip=`Sindirim yoğun; ${F.calm?hmm(F.calm)+' civarı rahatlar.':'biraz sonra rahatlar.'}`;
-  else if(c.u<35)tip='Yakıt düşük; küçük bir atıştırmalık enerjini destekler.';
-  else tip=c.u>=55?'Yakıt dengeli; odak ya da hafif hareket için uygun.':'Yakıt orta düzeyde; sakin tempo rahat gelir.'}
+ if(today)tip=sportAdv(M,F);
  return box(`<span class="row" style="gap:10px">${today?`<b style="font:700 24px ui-serif,'New York',Georgia,serif" aria-label="Tahmini yakıt yüzde ${c.u}">%${c.u}</b>`:''}<small class="mute">Detay ›</small></span>`,fuelSvg(M,F,false)+(tip?line(tip):'')+'<small class="mute" style="display:block">Öğün saatine ve makrolara göre tahmin; ölçüm ya da tıbbi bilgi değil.</small>')}
 function fuelWins(M,F,today){
  const R=M.rows,H=hmm,now=F.nowT,c=F.cur,out={};
@@ -1146,9 +1152,7 @@ function fuelWins(M,F,today){
  const ok=r=>r.dl<.4&&r.u>=50,fut=R.filter(r=>r.t>=Math.max(now,360)&&r.t<=1320),cy=cyInfo(new Date()),lg=cyLog(),soft=cy?.ph==='Regl'||lg.includes('dusuk')||lg.includes('kramp');
  if(ok(c)){const e=fut.find(r=>r.t>now&&!ok(r));out.focus=`Şimdi uygun${e?', yaklaşık '+H(e.t)+' civarına kadar':''}.`}
  else{const s=fut.find(r=>r.t>now&&ok(r));out.focus=c.dl>=.4&&s?`Sindirim rahatlayınca ${H(s.t)} civarı açılır.`:c.u<35?'Yakıt düşük; kısa bir mola ya da küçük bir destek odağı toparlar.':s?`${H(s.t)} civarı daha verimli olabilir.`:'Belirgin bir verimli aralık görünmüyor; kısa molalarla ilerle.'}
- const o2=r=>r.u>=60&&r.dl<.3,s2=fut.find(r=>r.t>=now&&o2(r));let hi=null;if(s2){let e=s2.t;while(e<s2.t+120&&R.find(r=>r.t===e+10&&o2(r)))e+=10;hi=[s2.t,e+10]}
- const lt=F.last?[Math.max(now,F.last.t+20),F.last.t+90]:null;
- out.sport=(soft?'Bugün yoğun antrenman yerine hafif yürüyüş, esneme veya dinlenme bedenine daha iyi gelebilir. ':hi?`Yüksek tempo / ağırlık: ${H(hi[0])} – ${H(hi[1])}. `:'Yüksek tempo için belirgin bir pencere yok. ')+(lt&&lt[1]>lt[0]?`Hafif yürüyüş: ${H(lt[0])} – ${H(lt[1])}.`:'Hafif hareket her an uygun.');
+ out.sport=sportAdv(M,F);
  const goal=dayGoal(),left=goal-Math.round(S.meals.reduce((a,m)=>a+(+m.kcal||0),0)),pl=planFor(S.day),pL=pl?Math.max(0,pl.p-S.meals.reduce((a,m)=>a+(+m.protein||0),0)):0;
  if(!M.ms.length)out.meal=now<660?'Güne sade, dengeli bir kahvaltıyla başlayabilirsin.':now<900?'İlk öğünün için uygun bir zaman.':'Günün ilk öğünü için henüz geç değil; sade bir şey iyi gelir.';
  else if(left<150||now>=1230)out.meal=left<150?'Günlük bütçen dengede; acıkırsan küçük, sade bir atıştırmalık yeterli olur.':'Gün sakinleşiyor; acıkırsan küçük, sade bir şey yeterli olur.';
