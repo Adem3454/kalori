@@ -267,6 +267,19 @@ li.m.dim .swc>*{opacity:.4}
 .cy{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;text-align:left;font:600 14px ui-serif,"New York",Georgia,serif;color:var(--sand)}
 .cy i{width:7px;height:7px;border-radius:50%;background:var(--clay)}
 .cyc{border-left:3px solid var(--sand);margin-bottom:12px;font-size:14px}
+.fh{display:flex;align-items:flex-end;gap:14px;margin:2px 0 8px}.fhn{font:700 64px/.95 ui-serif,"New York",Georgia,serif;letter-spacing:-.03em}.fhn sup{font-size:24px;margin-left:2px;vertical-align:top;color:var(--mute)}
+.fht{padding-bottom:6px;min-width:0}.fht b{display:block;font:600 19px/1.2 ui-serif,"New York",Georgia,serif;transition:color .25s}.fht small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+.fsvg{-webkit-touch-callout:none}
+.fstr{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:14px}
+.fsb{padding:10px 6px;text-align:center;min-height:56px;color:var(--mute);transition:box-shadow .25s}.fsb+.fsb{border-left:1px solid var(--line)}
+.fsb small{display:block;letter-spacing:.09em;font-size:10px}.fsb b{display:block;font-size:14px;margin-top:3px;color:var(--ink)}.fsb.on{box-shadow:inset 0 -2px 0 var(--sand)}
+.fnote{font-size:14px;margin:10px 2px 0}.fsum{font-size:13px;color:var(--mute);margin:2px 2px 6px}
+.ftlw{margin:6px 0 0 5px;border-left:1.5px solid var(--line)}
+.ftl{display:block;position:relative;width:100%;text-align:left;padding:7px 0 9px 16px;min-height:44px}
+.ftl i{position:absolute;left:-5.5px;top:12px;width:9px;height:9px;border-radius:50%;border:2px solid var(--bg);box-sizing:content-box}
+.ftl b{display:block;font-size:14px;font-weight:600}.ftl small{display:block;color:var(--mute);font-size:13px;margin-top:1px}
+.fcal{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);margin-top:18px;padding-top:12px}.fcal>span:first-child{font-size:14px}
+.chip.s{padding:6px 11px;font-size:13px;min-height:36px}
 </style></head>
 <body><div id="app"><div class="boot" id="boot" role="status"><svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="28" fill="none" style="stroke:var(--soft)" stroke-width="8"/><path d="M36 8a28 28 0 0 1 24.2 14" fill="none" style="stroke:var(--acc)" stroke-width="8" stroke-linecap="round"/></svg><b>Kalori</b><small class="b5">Bağlantı yavaş görünüyor, biraz daha bekle...</small><small class="b15">Hâlâ açılmadıysa uygulamayı kapatıp tekrar aç.</small></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -762,12 +775,14 @@ app.addEventListener('click',async e=>{
   const r=mine?.emoji===id?await q.delete().eq('meal_id',S.detail.id).eq('user_id',S.me.id):await q.upsert({meal_id:S.detail.id,user_id:S.me.id,emoji:id},{onConflict:'meal_id,user_id'});
   if(r.error)toast(trErr(r.error.message));loadRx(S.detail.id)}
  else if(a==='advice')askDay();
- else if(a==='fuelopen'){S.ps='fuel';render()}
+ else if(a==='fuelopen'){S.ps='fuel';S.fsel=null;render()}
+ else if(a==='fstrip'){S.fsel=id;swap('fstrip',fstripHtml())}
+ else if(a==='ftl')frJump(+id)
  else if(a==='calok'){if(S.cal)calApply(S.cal.off)}
  else if(a==='caloff')calApply(0)
  else if(a==='calskip'){try{localStorage.setItem('cal_skip',String(Date.now()))}catch{}S.cal=null;render()}
  else if(a==='fuelfb'){const F=fuelNow(fuelModel(),true),c=F.cur,k=dkey(new Date()),fb=[...(S.body?.fuel_fb||[])],l=fb[fb.length-1];
-  if(l&&l.d===k&&F.nowT-l.t<30)fb.pop();fb.push({d:k,t:F.nowT,u:c.u,dl:+c.dl.toFixed(2),caf:c.caf||0,v:+id});saveFb({fuel_fb:fb.slice(-60)})}
+  if(l&&l.d===k&&F.nowT-l.t<60)fb.pop();fb.push({d:k,t:F.nowT,u:c.u,dl:+c.dl.toFixed(2),caf:c.caf||0,v:+id});saveFb({fuel_fb:fb.slice(-60)})}
  else if(a==='fuelfbreset'){if(confirm('Kalibrasyon sıfırlansın mı? Eğri varsayılan ritme döner.'))saveFb({fuel_fb:[]})}
  else if(a==='cyinfo'){S.ps='cyc';S.cyPick=false;render()}
  else if(a==='cytoday')saveCycle({cycle_on:true,cycle_start:dkey(new Date()),cycle_period_days:null,...cyHist({cycle_start:dkey(new Date())})});
@@ -970,7 +985,7 @@ async function shrinkPair(f){
  const[blob,full]=await sizes(f,[[1024,.8],[2048,.8]]),b64=await blobB64(blob);if(!b64)throw new Error('b64');
  return{blob,full,b64,orig:f,url:URL.createObjectURL(blob)}}
 const freePh=a=>{(a?.photos||[]).forEach(p=>{try{URL.revokeObjectURL(p.url)}catch{}});if(a?.prepUrl){try{URL.revokeObjectURL(a.prepUrl)}catch{}}};
-const VER='v56';
+const VER='v57';
 const mm=x=>{const f=v=>Math.round(x.grams*(+v||0)/100);return dt('cp')+'protein '+f(x.protein_per_100g)+' g '+dt('cc')+'karb. '+f(x.carbs_per_100g)+' g '+dt('cf')+'yağ '+f(x.fat_per_100g)+' g'};
 const im=x=>{const u=unitOf(x);return(u?`≈ ${Math.round(x.grams)} g, `:'')+Math.round(x.grams*(+x.kcal_per_100g||0)/100)+' kcal, '+mm(x)};
 function tot(){const it=S.ai.res.items,s=k=>it.reduce((a,x)=>a+x.grams*(+x[k]||0)/100,0);return{kcal:s('kcal_per_100g'),p:s('protein_per_100g'),c:s('carbs_per_100g'),f:s('fat_per_100g')}}
@@ -1066,7 +1081,7 @@ const hmm=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(Math.round(m
 const FK={c:[40,70],p:[90,130],f:[150,200]};
 /* öğün saatine ve makro dağılımına göre genel bir enerji ritmi tahmini: karbonhidrat hızlı, protein orta, yağ yavaş yayılır */
 /* ---------- v53: 4 katmanlı yakıt ritmi motoru ---------- */
-const CAFR=(()=>{const R=x=>new RegExp('(^|[^a-zçğıöşü])('+x+')','i');return[[R('espresso|türk kahve|turk kahve'),65],[R('americano|filtre'),95],[R('latte|cappuccino|flat white|mocha|kahve|coffee'),80],[R('matcha'),70],[R('enerji içeceği|red ?bull|monster'),80],[R('çay|cay|tea(?![a-z])'),40],[R('kola|cola'),35]]})();
+const CAFR=(()=>{const R=x=>new RegExp('(^|[^a-zçğıöşü])('+x+')');return[[R('espresso|türk kahve|turk kahve'),65],[R('americano|filtre'),95],[R('latte|cappuccino|flat white|mocha|kahve|coffee'),80],[R('matcha'),70],[R('enerji içeceği|red ?bull|monster'),80],[R('çay|cay|tea(?![a-z])'),40],[R('kola|cola'),35]]})();
 const FIB=new RegExp('(^|[^a-zçğıöşü])(salata|sebze|mercimek|nohut|fasulye|baklagil|bulgur|tam buğday|tam tahıl|yulaf|çavdar|avokado|ceviz|badem|fındık|chia|elma|armut|brokoli|ıspanak|havuç)','i');
 /* dünün son öğün saati ve büyüklüğü sabah tabanını belirler (veri yoksa nötr %22); sonuç gün başına bir kez çekilip saklanır */
 function fuelPrev(){
@@ -1088,52 +1103,96 @@ async function saveFb(v){
  S.body={...S.body,...v};cset('c_body',S.body);render()}
 function fbRow(F){
  const fb=S.body?.fuel_fb||[],n=fb.length,l=fb[n-1],act=l&&l.d===dkey(new Date())&&F.nowT-l.t<60?l.v:null;
- return`<h2>Kalibrasyon</h2><div class="card"><small class="mute" style="display:block">Şu anki hissin eğriyle uyumlu mu? (zorunlu değil)</small><div class="row" style="flex-wrap:wrap;gap:8px;margin-top:8px">${[[1,'Daha dinç'],[0,'Tam öyle'],[-1,'Daha yorgun']].map(([v,t])=>`<button class="chip${act===v?' on':''}" data-act="fuelfb" data-id="${v}">${t}</button>`).join('')}</div>${n>=3?`<small class="mute" style="display:block;margin-top:8px">Eğri, ${n} geri bildiriminle kendi ritmine göre kalibre ediliyor.</small><button class="mini" data-act="fuelfbreset">Kalibrasyonu sıfırla</button>`:n?`<small class="mute" style="display:block;margin-top:8px">${n} geri bildirim var; 3’ten sonra eğri kişiselleşir.</small>`:''}</div>`}
+ return`<div class="fcal"><span>Hissinle uyumlu mu?</span><span class="row" style="gap:6px;flex-wrap:wrap">${[[1,'Daha dinç'],[0,'Tam öyle'],[-1,'Daha yorgun']].map(([v,t])=>`<button class="chip s${act===v?' on':''}" data-act="fuelfb" data-id="${v}" aria-pressed="${act===v}">${t}</button>`).join('')}</span></div>${n>=3?`<small class="mute" style="display:block;margin-top:8px">Eğri, ${n} geri bildiriminle kendi ritmine göre kalibre ediliyor. <button class="mini" style="display:inline" data-act="fuelfbreset">Sıfırla</button></small>`:n?`<small class="mute" style="display:block;margin-top:8px">${n} geri bildirim var; 3’ten sonra eğri kişiselleşir.</small>`:''}`}
+/* ---------- v57: 4 öğün tepki profili ---------- */
+const FST=5;
+/* [etiket, kısa not, renk] */
+const RT={fast:['Anlık yükseliş','idman ve odak için hemen hazır','sage'],dip:['Kısa ağırlık','ilk ~45–60 dk uyku basabilir, sonra toparlar','clay'],heavy:['Ağır sindirim','geç başlar, uzun süre yayılır','clay'],bal:['Dengeli taban','yumuşak yükselir, 3–4 saat kararlı odak','sage']};
+const LIQ=/(^|[^a-zçğıöşü])(whey|protein|shake|smoothie|süt|ayran|kefir|çorba|meyve|muz|elma|armut|çilek|portakal|mandalina|şeftali|kayısı|üzüm|yulaf)/;
+const CARBH=/(pilav|makarna|spagetti|erişte|hamur|börek|pide|lahmacun|pizza|simit|poğaça|mantı|bulgur|patates|baklava)/;
+const NOCAF=/(kafeinsiz|decaf)\s+\S+|papatya\S*(\s+çay\S*)?|ıhlamur\S*(\s+çay\S*)?|rezene\S*(\s+çay\S*)?|adaçay\S*|bitki\s+çay\S*/g;
+const fuelNm=m=>((m.name||'')+' '+(Array.isArray(m.items)?m.items.map(x=>x.name).join(' '):'')).toLocaleLowerCase('tr-TR').replace(NOCAF,' ');
+/* kalori, makro oranı, sıvı/hızlı yapı ve önceki öğünden bu yana açlık süresine göre profil */
+function fuelType(m,gap){
+ const kc=m.kcal,cs=m.c/((m.c+m.p+m.f)||1),liq=LIQ.test(m.nm);
+ if(kc<60)return{k:'tiny'};
+ if(m.fg>=28&&kc>=600)return{k:'heavy'};
+ if(kc>=650||(kc>=500&&gap>=270&&!liq)||(kc>=550&&cs>=.6&&CARBH.test(m.nm)))return{k:'dip',gapT:kc<650&&gap>=270};
+ if(kc<=500&&m.fg<14)return{k:'fast'};
+ return{k:'bal'}}
+const FPR={fast:{a:.58,r:[6,40],p:[100,240]},bal:{a:.52,r:[15,50],p:[190,300]},dip:{a:.66,r:[85,140],p:[225,360]},heavy:{a:.55,r:[70,175],p:[300,470]}};
+const FDG={fast:[15,60,0],bal:[20,100,0],dip:[20,120,20],heavy:[30,170,60]};
 function fuelModel(){
- const T0=300,T1=1440,goal=dayGoal(),K=(d,tp,tau,pl)=>d<0?0:d<tp?d/tp:d<tp+pl?1:Math.exp(-(d-tp-pl)/tau),ct=(x,d,tp,tau,pl)=>x*K(d,tp,tau,pl)/(tp/2+pl+tau);
+ const T0=300,T1=1440,K=(d,tp,tau,pl)=>d<0?0:d<tp?d/tp:d<tp+pl?1:Math.exp(-(d-tp-pl)/tau),sm=x=>x<=0?0:x>=1?1:x*x*(3-2*x),c01=v=>Math.max(0,Math.min(1,v));
+ const gn=(d,a,r,p)=>a*sm((d-r[0])/(r[1]-r[0]))*(1-sm((d-p[0])/(p[1]-p[0]))),bp=(d,a,b,c,e)=>sm((d-a)/(b-a))*(1-sm((d-c)/(e-c)));
  const ms=S.meals.map(m=>{let p=+m.protein||0,c=+m.carbs||0,f=+m.fat||0;const fat=f;if(!p&&!c&&!f){p=m.kcal*.2/4;c=m.kcal*.5/4;f=m.kcal*.3/9}
-  const d=new Date(m.eaten_at),nm=(m.name||'')+' '+(Array.isArray(m.items)?m.items.map(x=>x.name).join(' '):''),C=c*4,P=p*4,Fk=f*9;
-  return{t:d.getHours()*60+d.getMinutes(),kcal:+m.kcal||0,fat:fat||f,c:C,p:P,f:Fk,s:Math.min(1,(P+Fk)/(C+P+Fk||1)+(FIB.test(nm)?.2:0)),name:m.name,caf:(CAFR.find(([r])=>r.test(nm))||[])[1]||0}});
- /* karbonhidrat: yanında protein/yağ varsa daha geç ve yumuşak; protein: yatay taban; yağ: 5-7 saate yayılır */
- const part=(L,t)=>L.reduce((a,m)=>{const d=t-m.t,s=m.s;a[0]+=ct(m.c,d,40+40*s,70+110*s,0);a[1]+=ct(m.p,d,70,100,120);a[2]+=ct(m.f,d,150,240,0);return a},[0,0,0]);
- const std=[{t:0,c:goal*.125,p:goal*.05,f:goal*.075,s:.5}];let sp=0;for(let t=0;t<600;t+=10)sp=Math.max(sp,part(std,t).reduce((a,b)=>a+b));
- const rows=[];for(let t=T0;t<=T1;t+=10){const q=part(ms,t);rows.push({t,q,s:q[0]+q[1]+q[2]})}
- const ref=Math.max(sp,...rows.map(r=>r.s)),cm=ms.filter(m=>m.caf),cf=t=>cm.reduce((a,m)=>a+(t>=m.t?m.caf*.5**((t-m.t)/330):0),0),cmx=Math.max(0,...rows.map(r=>cf(r.t)));
- const b0=fuelPrev(),kf=fuelCoef();
- rows.forEach(r=>{const t=r.t,dl=ms.reduce((a,m)=>a+(m.kcal+2.5*m.fat)*K(t-m.t,20,100,0)/700,0),base=b0*Math.exp(-(t-300)/600);
-  const circ=1-.06*Math.exp(-(((t-915)/50)**2))-(t>1290?Math.min(.12,.12*(t-1290)/150):0),fuel=Math.min(1,(base+.95*(1-base)*Math.min(1,r.s/ref))*kf.kB);
-  r.u=Math.round(Math.max(0,fuel*(1-.35*kf.kW*Math.min(1,dl))*circ)*100);r.dl=dl;r.dlL=dl<.35?'Hafif':dl<.8?'Aktif':'Yoğun';r.caf=cmx?Math.min(100,Math.round(cf(t)/cmx*100*kf.kC)):null;
-  r.main=r.s<.04*ref?'Bazal seviye':['Karbonhidrat','Protein','Yağ'][r.q.indexOf(Math.max(...r.q))]});
- return{rows,ms,cm}}
+  const d=new Date(m.eaten_at),nm=fuelNm(m);
+  return{t:d.getHours()*60+d.getMinutes(),kcal:+m.kcal||0,fg:fat||f,c:c*4,p:p*4,f:f*9,name:m.name,nm,fib:FIB.test(nm),caf:(CAFR.find(([r])=>r.test(nm))||[])[1]||0}}).sort((a,b)=>a.t-b.t);
+ /* ilk öğün için gece açlığı (8 sa) varsayılır; küçük kafein/içecek öğünleri açlık süresini sıfırlamaz */
+ let pt=null;ms.forEach(m=>{Object.assign(m,fuelType(m,pt==null?480:m.t-pt));if(m.k!=='tiny')pt=m.t});
+ const real=ms.filter(m=>m.k!=='tiny');
+ const pm=real.map(m=>{const P=FPR[m.k],z=Math.min(1,m.kcal/60),s2=.4+.6*Math.min(1,m.kcal/400),big=c01((m.kcal-400)/500);
+  const D=(m.k==='dip'?(.17+.13*big)*(m.gapT?1.15:1):m.k==='heavy'?.07+.05*big:0)*(m.fib?.9:1);
+  return{m,P,a:P.a*z*s2,D}});
+ const cm=ms.filter(m=>m.caf),cf=t=>cm.reduce((a,m)=>a+(t>=m.t?m.caf*.5**((t-m.t)/330):0),0);
+ let cmx=0;for(let t=T0;t<=T1;t+=FST)cmx=Math.max(cmx,cf(t));
+ const b0=fuelPrev(),kf=fuelCoef(),sat=v=>v<=.8?v:.8+.2*(1-Math.exp(-(v-.8)/.2)),rows=[];
+ for(let t=T0;t<=T1;t+=FST){
+  let lv=Math.max(.16,b0*Math.exp(-(t-300)/600)),dp=0,dl=0,rec=null;
+  pm.forEach(({m,P,a,D})=>{const d=t-m.t;if(d<0)return;lv+=gn(d,a,P.r,P.p);
+   if(D)dp+=D*(m.k==='dip'?bp(d,20,34,60,78):bp(d,25,55,120,165));
+   const g=FDG[m.k];dl+=(m.kcal+2.5*m.fg)*K(d,g[0],g[1],g[2])/700;rec=m});
+  const circ=1-.06*Math.exp(-(((t-915)/50)**2))-(t>1290?Math.min(.12,.12*(t-1290)/150):0);
+  const fuel=sat(lv*kf.kB)*(1-Math.min(.75,dp*kf.kW*2.4)),u=Math.round(Math.max(.03,c01(fuel*circ))*100),d0=rec?t-rec.t:999;
+  let st;
+  if(t>=1320)st=['Gece Sakinleşmesi','mute'];
+  else if(rec&&rec.k==='fast'&&d0<=45)st=['Anlık Yükseliş','sage'];
+  else if(rec&&((rec.k==='dip'&&d0>=12&&d0<=85)||(rec.k==='heavy'&&d0<=170)))st=['Yemek Ağırlığı','clay'];
+  else if(u>=70)st=['Odak Zirvesi','acc'];
+  else if(u<30&&rec)st=['Açlık Eşiği','sand'];
+  else st=['Dengeli Seyir','sage'];
+  rows.push({t,u,dl,dlL:dl<.35?'Hafif':dl<.8?'Aktif':'Yoğun',caf:cmx?Math.min(100,Math.round(cf(t)/cmx*100*kf.kC)):null,st})}
+ return{rows,ms,real,cm}}
 function fuelNow(M,today){
  const n=new Date(),nowT=n.getHours()*60+n.getMinutes(),R=M.rows,at=t=>R.reduce((b,r)=>Math.abs(r.t-t)<Math.abs(b.t-t)?r:b,R[0]),cur=today?at(Math.max(300,Math.min(1440,nowT))):null;
- const past=M.ms.filter(m=>m.t<=nowT),last=past.length?past.reduce((a,m)=>m.t>a.t?m:a):null,first=M.ms.length?Math.min(...M.ms.map(m=>m.t)):null;
+ const real=M.real,past=real.filter(m=>m.t<=nowT),last=past.length?past.reduce((a,m)=>m.t>a.t?m:a):null,first=real.length?Math.min(...real.map(m=>m.t)):null;
+ const inDip=t=>real.some(m=>m.k==='dip'&&t-m.t>=12&&t-m.t<=90);
  let drop=null,calm=null;
- if(today){for(let i=1;i<R.length;i++){if(R[i].t>=nowT&&!drop&&R[i-1].u>=35&&R[i].u<35)drop=R[i].t}if(last)calm=(R.find(r=>r.t>=last.t&&r.dl<.35)||{}).t||null}
+ if(today){for(let i=1;i<R.length;i++){if(R[i].t>=nowT&&!drop&&R[i-1].u>=35&&R[i].u<35&&!inDip(R[i].t))drop=R[i].t}if(last)calm=(R.find(r=>r.t>=last.t&&r.dl<.35)||{}).t||null}
  const gaps=[];let s=null;R.forEach((r,i)=>{const on=first!=null&&r.t>=first&&r.t<=1320&&r.u<30;if(on&&s==null)s=r.t;if((!on||i===R.length-1)&&s!=null){if(r.t-s>=210&&s<=1050)gaps.push([s,r.t]);s=null}});
- return{nowT,cur,last,first,drop,calm,gaps,at}}
-const frTxt=b=>`${hmm(b.t)} · Yakıt %${b.u} · Sindirim ${b.dlL}${b.caf!=null?' · Kafein %'+b.caf:''} · ${b.main}`;
+ return{nowT,cur,last,first,drop,calm,gaps,at,dflt:today?cur:R.reduce((b,r)=>r.u>b.u?r:b,R[0])}}
+const frMeta=r=>`${hmm(r.t)} · Sindirim ${r.dlL.toLowerCase()}${r.caf>0?' · Aktif kafein %'+r.caf:''}`;
 function fuelSvg(M,F,big){
  const R=M.rows,X=t=>12+(t-300)/1140*276,H=big?100:56,Y=u=>H+14-u/100*H,pts=rs=>rs.map(r=>X(r.t).toFixed(1)+','+Y(r.u).toFixed(1)).join(' ');
  const c=F.cur,past=c?R.filter(r=>r.t<=c.t):R,fut=c?R.filter(r=>r.t>=c.t):[];
  const lbl=[360,540,720,900,1080,1260,1440].map(t=>`<text x="${X(t)}" y="${H+28}" font-size="9" text-anchor="middle" style="fill:var(--mute)">${String(t/60).padStart(2,'0')}</text>`).join('');
- const gp=big?F.gaps.map(g=>`<rect x="${X(g[0])}" y="14" width="${X(g[1])-X(g[0])}" height="${H}" rx="4" style="fill:var(--sand)" opacity=".16"/>`).join(''):'';
+ /* üst kenardaki etiketler çakışmaz: öncelik Şu an, sonra Düşüş, sonra Sindirim rahat; sığmayan zaten zaman çizelgesinde yazar */
+ const used=[],put=(x,txt,col,bold)=>{const w=txt.length*5+6;let ax=x,an='middle',lo=x-w/2,hi=x+w/2;
+  if(hi>294){ax=294;an='end';lo=294-w;hi=294}else if(lo<6){ax=6;an='start';lo=6;hi=6+w}
+  if(used.some(u=>lo<u[1]+4&&hi>u[0]-4))return'';used.push([lo,hi]);
+  return`<text x="${ax.toFixed(1)}" y="9" font-size="9" ${bold?'font-weight="700" ':''}text-anchor="${an}" style="fill:${col}">${txt}</text>`};
+ const gp=big?F.gaps.map(g=>{const w=X(g[1])-X(g[0]);return`<rect x="${X(g[0])}" y="14" width="${w}" height="${H}" rx="4" style="fill:var(--sand)" opacity=".07"/><rect x="${X(g[0])}" y="14" width="${w}" height="${H}" rx="4" fill="url(#fh)" opacity=".5"/>${w>44?`<text x="${X(g[0])+w/2}" y="${H+8}" font-size="8" text-anchor="middle" style="fill:var(--mute)" opacity=".8">açlık</text>`:''}`}).join(''):'';
  const cafL=big&&M.cm.length?`<polyline points="${pts(R.map(r=>({t:r.t,u:r.caf||0})))}" fill="none" style="stroke:var(--sand)" stroke-width="1.3" stroke-dasharray="2 3"/>`:'';
- const mk=big&&F.drop?`<line x1="${X(F.drop)}" x2="${X(F.drop)}" y1="14" y2="${H+14}" style="stroke:var(--clay)" stroke-dasharray="1 3"/>`:'';
- const now=c?`<line x1="${X(c.t)}" x2="${X(c.t)}" y1="14" y2="${H+14}" style="stroke:var(--ink)" opacity=".55"/><circle cx="${X(c.t)}" cy="${Y(c.u)}" r="3.5" style="fill:var(--ink)"/><text x="${Math.min(284,Math.max(16,X(c.t)))}" y="10" font-size="10" font-weight="700" text-anchor="middle" style="fill:var(--ink)">${hmm(F.nowT)}</text>`:'';
- const cur=big?`<line id="frl" x1="0" x2="0" y1="14" y2="${H+14}" style="stroke:var(--ink);display:none" stroke-width="1.5"/>`:'';
- return`<svg class="${big?'fsvg':''}" viewBox="0 0 300 ${H+34}" width="100%" role="img" aria-label="Gün içi tahmini kullanılabilir yakıt"><defs><linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--acc);stop-opacity:.4"/><stop offset="1" style="stop-color:var(--acc);stop-opacity:0"/></linearGradient></defs>${gp}<polygon points="${X(300)},${H+14} ${pts(R)} ${X(1440)},${H+14}" fill="url(#fg)"/><polyline points="${pts(past)}" fill="none" style="stroke:var(--acc)" stroke-width="2" stroke-linejoin="round"/>${fut.length?`<polyline points="${pts(fut)}" fill="none" style="stroke:var(--acc)" stroke-width="2" stroke-dasharray="4 4" opacity=".8"/>`:''}${cafL}${mk}${now}${cur}${lbl}</svg>`}
+ let top='';
+ const now=c?(top+=put(Math.min(284,Math.max(16,X(c.t))),big?'Şu an':hmm(F.nowT),'var(--ink)',1),`<line x1="${X(c.t)}" x2="${X(c.t)}" y1="14" y2="${H+14}" style="stroke:var(--ink)" opacity=".55"/><circle cx="${X(c.t)}" cy="${Y(c.u)}" r="3.5" style="fill:var(--ink)"/>`):'';
+ const mk=big&&F.drop?(top+=put(X(F.drop),'Düşüş','var(--clay)'),`<line x1="${X(F.drop)}" x2="${X(F.drop)}" y1="14" y2="${H+14}" style="stroke:var(--clay)" stroke-dasharray="1 3"/>`):'';
+ const cl=big&&F.calm?(top+=put(X(F.calm),'Sindirim rahat','var(--sage)'),`<line x1="${X(F.calm)}" x2="${X(F.calm)}" y1="14" y2="${H+14}" style="stroke:var(--sage)" stroke-dasharray="1 3"/>`):'';
+ const dots=big?M.real.filter(m=>m.t>=300).map(m=>{const r=F.at(m.t),col=RT[m.k][2],cx=X(m.t),cy=Y(r.u);return(m.k==='heavy'?`<circle cx="${cx}" cy="${cy}" r="7.5" fill="none" style="stroke:var(--clay)" opacity=".5"/>`:'')+`<circle cx="${cx}" cy="${cy}" r="4.2" style="fill:var(--${col});stroke:var(--bg)" stroke-width="1.6"/>`}).join('')
+  +M.cm.filter(m=>m.t>=300).map(m=>`<circle cx="${X(m.t)}" cy="${Y(F.at(m.t).u)}" r="6.5" fill="none" style="stroke:var(--sand)" stroke-width="1.3" stroke-dasharray="2 2"/>`).join(''):'';
+ const cur=big?`<line id="frl" x1="0" x2="0" y1="14" y2="${H+14}" style="stroke:var(--ink);opacity:0;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .25s" stroke-width="1.5"/><circle id="frd" cx="0" cy="0" r="4.5" style="fill:var(--ink);stroke:var(--bg);opacity:0;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .25s" stroke-width="1.5"/>`:'';
+ return`<svg class="${big?'fsvg':''}" viewBox="0 0 300 ${H+34}" width="100%" role="img" aria-label="Gün içi tahmini kullanılabilir yakıt"><defs><linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--acc);stop-opacity:.4"/><stop offset="1" style="stop-color:var(--acc);stop-opacity:0"/></linearGradient><pattern id="fh" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" style="stroke:var(--sand)" stroke-width="1.1"/></pattern></defs>${gp}<polygon points="${X(300)},${H+14} ${pts(R)} ${X(1440)},${H+14}" fill="url(#fg)"/><polyline points="${pts(past)}" fill="none" style="stroke:var(--acc)" stroke-width="2" stroke-linejoin="round"/>${fut.length?`<polyline points="${pts(fut)}" fill="none" style="stroke:var(--acc)" stroke-width="2" stroke-dasharray="4 4" opacity=".8"/>`:''}${cafL}${mk}${cl}${now}${dots}${top}${cur}${lbl}</svg>`}
 /* idman önerisi: idmanı iptal ettirmez ya da yürüyüşe çevirmez; yapacağın idmandan verim almaya odaklanır */
-function sportAdv(M,F){
+function sportInfo(M,F){
  const R=M.rows,H=hmm,now=F.nowT,c=F.cur;
- if(now>=1320||now<300)return'Geç saatte yoğun idman uykuyu erteleyebilir; yarına dinlenik girmek toparlanmayı hızlandırır.';
- if(S.body?.cycle_on&&S.body.sex!=='m'&&(cyLog().includes('dusuk')||cyLog().includes('kramp')))return'Bugün düşük enerji/kramp işaretledin; yükü hissine göre ayarlamak veya dinlenmek iyi gelebilir.';
- if(!F.last)return'İlk öğününden sonra idman penceresi netleşir.';
- if(c.dl>=.8)return`Mide şu an yoğun; idmanı ~45–60 dk sonraya (~${H(Math.round((now+50)/5)*5)}) bırakmak performansı ve rahatlığı artırır.`;
- if(c.u<35)return'Yakıt düşük görünüyor; idmandan 30–45 dk önce 25–30 g hızlı karbonhidrat + su/tuz güç düşüşünü önler.';
+ if(now>=1320||now<300)return{l:'Dinlenme',t:'Geç saatte yoğun idman uykuyu erteleyebilir; yarına dinlenik girmek toparlanmayı hızlandırır.'};
+ if(S.body?.cycle_on&&S.body.sex!=='m'&&(cyLog().includes('dusuk')||cyLog().includes('kramp')))return{l:'Hissine göre',t:'Bugün düşük enerji/kramp işaretledin; yükü hissine göre ayarlamak veya dinlenmek iyi gelebilir.'};
+ if(!F.last)return{l:'İlk öğün sonrası',t:'İlk öğününden sonra idman penceresi netleşir.'};
+ if(c.dl>=.8)return{l:'~'+H(Math.round((now+50)/5)*5),t:`Mide şu an yoğun; idmanı ~45–60 dk sonraya (~${H(Math.round((now+50)/5)*5)}) bırakmak performansı ve rahatlığı artırır.`};
+ if(c.u<35)return{l:'30–45 dk önce',t:'Yakıt düşük görünüyor; idmandan 30–45 dk önce 25–30 g hızlı karbonhidrat + su/tuz güç düşüşünü önler.'};
  const ok=r=>r.u>=60&&r.dl<.3,s2=R.find(r=>r.t>=now&&r.t<=1320&&ok(r));
- if(s2){let e=s2.t;while(e<s2.t+120&&R.find(r=>r.t===e+10&&ok(r)))e+=10;return`Ağırlık ve yüksek tempo için ideal pencere: ${H(s2.t)} – ${H(e+10)}.`}
- return'Yakıt orta düzeyde; idmandan 30–45 dk önce küçük bir atıştırmalık performansı destekler.'}
+ if(s2){let e=s2.t;while(e<s2.t+120&&R.find(r=>r.t===e+FST&&ok(r)))e+=FST;return{l:H(s2.t)+'–'+H(e+FST),t:`Ağırlık ve yüksek tempo için ideal pencere: ${H(s2.t)} – ${H(e+FST)}.`}}
+ return{l:'Hazırlıklı',t:'Yakıt orta düzeyde; idmandan 30–45 dk önce küçük bir atıştırmalık performansı destekler.'}}
+const sportAdv=(M,F)=>sportInfo(M,F).t;
 function fuelView(){
  if(S.loadingDay)return'';
  const today=dkey(S.day)===dkey(new Date()),n=new Date(),nowT=n.getHours()*60+n.getMinutes(),night=nowT>=1350||nowT<300,line=x=>`<p style="margin:6px 0 2px;font-size:14px">${x}</p>`;
@@ -1141,41 +1200,73 @@ function fuelView(){
  if(!S.meals.length)return today?box('',line(night?'Dinlenme penceresi.':'İlk öğününle yakıt eğrisi canlanır.')):'';
  const M=fuelModel(),F=fuelNow(M,today),c=F.cur;let tip='';
  if(today)tip=sportAdv(M,F);
- return box(`<span class="row" style="gap:10px">${today?`<b style="font:700 24px ui-serif,'New York',Georgia,serif" aria-label="Tahmini yakıt yüzde ${c.u}">%${c.u}</b>`:''}<small class="mute">Detay ›</small></span>`,fuelSvg(M,F,false)+(tip?line(tip):'')+'<small class="mute" style="display:block">Öğün saatine ve makrolara göre tahmin; ölçüm ya da tıbbi bilgi değil.</small>')}
+ return box(`<span class="row" style="gap:10px">${today?`<span style="text-align:right"><b style="font:700 24px ui-serif,'New York',Georgia,serif" aria-label="Tahmini yakıt yüzde ${c.u}">%${c.u}</b><small class="mute" style="display:block;line-height:1.1">${c.st[0]}</small></span>`:''}<small class="mute">Detay ›</small></span>`,fuelSvg(M,F,false)+(tip?line(tip):'')+'<small class="mute" style="display:block">Öğün saatine ve makrolara göre tahmin; ölçüm ya da tıbbi bilgi değil.</small>')}
 function fuelWins(M,F,today){
- const R=M.rows,H=hmm,now=F.nowT,c=F.cur,out={};
+ const R=M.rows,H=hmm,now=F.nowT,c=F.cur,w={},night=now>=1320||now<300;
  const sw=(()=>{const u=R.filter(r=>r.t>=(F.first||300)&&r.t<=1320).map(r=>r.u);let n=0,d=0,e=u[0];for(const v of u){if(d>=0&&v<e-15){n++;d=-1;e=v}else if(d<=0&&v>e+15){n++;d=1;e=v}else if((d>=0&&v>e)||(d<=0&&v<e))e=v}return n})();
- out.stab=sw<=2?'Bugün eğrin gün boyu oldukça pürüzsüz akıyor.':sw<=4?'Eğrin dengeli; birkaç belirgin iniş çıkış var.':'Eğrin biraz dalgalı; öğün aralarını ya da içeriğini dengelemek eğriyi yumuşatabilir.';
- const at=t=>F.at(t),br=M.ms.map(m=>({t:m.t,d:at(m.t+60).u-at(m.t-10).u,n:m.name})).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).slice(0,3).sort((a,b)=>a.t-b.t).map(x=>`${H(x.t)} · ${esc(x.n)}: yakıt ${x.d>=0?'yukarı gitti':'pek değişmedi'} (${x.d>=0?'+':''}${x.d} puan)`);
- if(F.drop)br.push(`${H(F.drop)} · tahmini düşüş (yakıt %35 altına iner)`);if(F.calm)br.push(`${H(F.calm)} · sindirim sakinleşiyor`);
- out.brk=br;if(!today)return out;
- const ok=r=>r.dl<.4&&r.u>=50,fut=R.filter(r=>r.t>=Math.max(now,360)&&r.t<=1320),cy=cyInfo(new Date()),lg=cyLog(),soft=cy?.ph==='Regl'||lg.includes('dusuk')||lg.includes('kramp');
- if(ok(c)){const e=fut.find(r=>r.t>now&&!ok(r));out.focus=`Şimdi uygun${e?', yaklaşık '+H(e.t)+' civarına kadar':''}.`}
- else{const s=fut.find(r=>r.t>now&&ok(r));out.focus=c.dl>=.4&&s?`Sindirim rahatlayınca ${H(s.t)} civarı açılır.`:c.u<35?'Yakıt düşük; kısa bir mola ya da küçük bir destek odağı toparlar.':s?`${H(s.t)} civarı daha verimli olabilir.`:'Belirgin bir verimli aralık görünmüyor; kısa molalarla ilerle.'}
- out.sport=sportAdv(M,F);
+ w.stab=sw<=2?'Bugün eğrin gün boyu oldukça pürüzsüz akıyor.':sw<=4?'Eğrin dengeli; birkaç belirgin iniş çıkış var.':'Eğrin biraz dalgalı; öğün aralarını ya da içeriğini dengelemek eğriyi yumuşatabilir.';
+ if(!today)return w;
+ const ok=r=>r.dl<.4&&r.u>=50,fut=R.filter(r=>r.t>=Math.max(now,360)&&r.t<=1320);
+ if(night)w.focus={l:'Dinlenme',t:'Gece & Toparlanma: yoğun odak beklenmez; sakinleşmek ve dinlenmek şimdi en verimli iş.'};
+ else if(ok(c)){const e=fut.find(r=>r.t>now&&!ok(r));w.focus={l:'Şimdi uygun',t:`Odak için şimdi uygun${e?', yaklaşık '+H(e.t)+' civarına kadar':''}.`}}
+ else{const s=fut.find(r=>r.t>now&&ok(r));
+  w.focus=c.dl>=.4&&s?{l:H(s.t),t:`Sindirim rahatlayınca ${H(s.t)} civarı açılır.`}:c.u<35?{l:'Düşük',t:'Yakıt düşük; kısa bir mola ya da küçük bir destek odağı toparlar.'}:s?{l:H(s.t),t:`${H(s.t)} civarı daha verimli olabilir.`}:{l:'Sonra',t:'Belirgin bir verimli aralık görünmüyor; kısa molalarla ilerle.'}}
+ w.sport=sportInfo(M,F);
  const goal=dayGoal(),left=goal-Math.round(S.meals.reduce((a,m)=>a+(+m.kcal||0),0)),pl=planFor(S.day),pL=pl?Math.max(0,pl.p-S.meals.reduce((a,m)=>a+(+m.protein||0),0)):0;
- if(!M.ms.length)out.meal=now<660?'Güne sade, dengeli bir kahvaltıyla başlayabilirsin.':now<900?'İlk öğünün için uygun bir zaman.':'Günün ilk öğünü için henüz geç değil; sade bir şey iyi gelir.';
- else if(left<150||now>=1230)out.meal=left<150?'Günlük bütçen dengede; acıkırsan küçük, sade bir atıştırmalık yeterli olur.':'Gün sakinleşiyor; acıkırsan küçük, sade bir şey yeterli olur.';
- else if(c.dl>=.8)out.meal=`Yakıtın şimdilik dolu; bir sonraki rahat pencere ~${H(F.drop?F.drop-50:now+120)} civarı.`;
- else if(left<=350)out.meal='Küçük, protein ağırlıklı bir destek (yoğurt, yumurta, peynir gibi) uygun olur.';
- else if(F.drop){const a=Math.max(now,F.drop-60),b=Math.max(a+15,F.drop-30),ps=Math.round(Math.min(40,Math.max(20,pL*.5)));out.meal=`${H(a)} – ${H(b)} · Protein odaklı ana öğün${pL>=20?` (~${ps} g protein payı)`:''}. Tahmini düşüşten önce yakıtı sabit tutar.`}
- else out.meal='Yakıtın şimdilik yeterli; düşüş görünmüyor, acıkınca sade bir öğün uygun.';
- return out}
+ if(night)w.meal={l:'Sade',t:'Gece sakin geçsin; acıkırsan küçük, sade bir şey yeterli olur.'};
+ else if(!M.real.length)w.meal={l:'Şimdi',t:now<660?'Güne sade, dengeli bir kahvaltıyla başlayabilirsin.':now<900?'İlk öğünün için uygun bir zaman.':'Günün ilk öğünü için henüz geç değil; sade bir şey iyi gelir.'};
+ else if(left<150||now>=1230)w.meal={l:'Yeterli',t:left<150?'Günlük bütçen dengede; acıkırsan küçük, sade bir atıştırmalık yeterli olur.':'Gün sakinleşiyor; acıkırsan küçük, sade bir şey yeterli olur.'};
+ else if(c.dl>=.8){const a=F.drop?F.drop-50:now+120;w.meal={l:'~'+H(a),t:`Yakıtın şimdilik dolu; bir sonraki rahat pencere ~${H(a)} civarı.`}}
+ else if(left<=350)w.meal={l:'Küçük destek',t:'Küçük, protein ağırlıklı bir destek (yoğurt, yumurta, peynir gibi) uygun olur.'};
+ else if(F.drop){const a=Math.max(now,F.drop-60),b=Math.max(a+15,F.drop-30),ps=Math.round(Math.min(40,Math.max(20,pL*.5)));w.meal={l:'~'+H(a),t:`${H(a)} – ${H(b)} · Protein odaklı ana öğün${pL>=20?` (~${ps} g protein payı)`:''}. Tahmini düşüşten önce yakıtı sabit tutar.`}}
+ else w.meal={l:'Acıkınca',t:'Yakıtın şimdilik yeterli; düşüş görünmüyor, acıkınca sade bir öğün uygun.'};
+ w.def=night?'focus':c.u<35?'meal':c.dl>=.8?'sport':'focus';
+ return w}
+function fstripHtml(){
+ const w=S.fw;if(!w||!w.focus)return'<div id="fstrip"></div>';
+ const sel=S.fsel||w.def,T=[['focus','ODAK'],['sport','İDMAN'],['meal','ÖĞÜN']];
+ return`<div id="fstrip"><div class="fstr" role="tablist" aria-label="Durum şeridi">${T.map(([k,t])=>`<button class="fsb${sel===k?' on':''}" role="tab" aria-selected="${sel===k}" data-act="fstrip" data-id="${k}"><small>${t}</small><b>${esc(w[k].l)}</b></button>`).join('')}</div><p class="fnote" role="status">${esc(w[sel].t)}</p></div>`}
+function fuelTimeline(M,F,w,today){
+ const H=hmm,ev=[];
+ M.real.forEach(m=>{const[l,x,c]=RT[m.k];ev.push({t:m.t,n:m.name,l,x:x+(m.k==='dip'&&m.gapT?' (uzun açlık sonrası)':'')+(m.caf?'; kafein içerir':''),c})});
+ const cl=M.cm.length?M.cm.reduce((a,m)=>m.t>a.t?m:a):null;
+ M.cm.filter(m=>m.k==='tiny').forEach(m=>ev.push({t:m.t,n:m.name,l:'Kafein',x:'eğrideki kesikli çizgi',c:'sand'}));
+ F.gaps.forEach(g=>ev.push({t:g[0],n:`${H(g[0])}–${H(g[1])} açlık aralığı`,l:'Açlık aralığı',x:'uzun boşluklar akşam saatlerinde ani iştah artışı getirebilir',c:'sand',nt:1}));
+ if(today&&F.drop)ev.push({t:F.drop,n:'Tahmini düşüş',l:'Yakıt %35 altına iner',x:'',c:'clay',nt:1});
+ if(today&&F.calm)ev.push({t:F.calm,n:'Sindirim sakinleşiyor',l:'Sindirim yükü hafifler',x:'',c:'sage',nt:1});
+ ev.sort((a,b)=>a.t-b.t);
+ return`<div class="fsum">${w.stab}</div><div class="ftlw" role="list">${ev.map(e=>`<button class="ftl" role="listitem" data-act="ftl" data-id="${e.t}"><i style="background:var(--${e.c})"></i><b>${e.nt?esc(e.n):H(e.t)+' · '+esc(e.n)}</b><small>${e.l}${e.x?', '+e.x:''}</small></button>`).join('')}</div>${cl?`<small class="mute" style="display:block;margin-top:8px">Kafein ~5,5 saatlik yarı ömürle tahmin edilir; ${H(cl.t)} kafeini ${H(1380)}’te hâlâ ~%${F.at(1380).caf} aktif görünüyor. Kafein yakıt eklemez.</small>`:''}`}
 function fuelDetail(){
  if(!S.meals.length)return'<div class="empty">İlk öğünü ekleyince yakıt ritmin burada ayrıntılanır.</div>';
- const today=dkey(S.day)===dkey(new Date()),M=fuelModel(),F=fuelNow(M,today),w=fuelWins(M,F,today),H=hmm;S.fmR=M.rows;
- const row=(t,x)=>`<div class="it"><div><b>${t}</b><small style="display:block;color:var(--ink)">${x}</small></div></div>`,cl=M.cm.length?M.cm.reduce((a,m)=>m.t>a.t?m:a):null;
- return`<div class="card"><div id="fro" style="min-height:40px;font-size:14px" role="status">${F.cur?frTxt(F.cur):'Grafikte parmağını gezdir.'}</div>${fuelSvg(M,F,true)}
- <small class="mute" style="display:block">Parmağını grafikte gezdir. Dolu çizgi geçmiş, kesikli çizgi tahmin${M.cm.length?'; ince kesikli kum rengi çizgi kafein':''}.</small></div>
- ${F.gaps.length?`<div class="card cyc" style="margin-top:10px">Açlık boşluğu: ${F.gaps.map(g=>H(g[0])+' – '+H(g[1])).join(', ')}. Uzun yakıt boşlukları genelde akşam saatlerinde ani iştah artışı getirebilir.</div>`:''}
- ${cl?`<small class="mute" style="display:block;margin-top:8px">${H(cl.t)} kafeini ${H(1380)}'te hâlâ ~%${F.at(1380).caf} aktif görünüyor. Kafein yakıt eklemez; yaklaşık 5,5 saatlik yarı ömürle tahmin edilir.</small>`:''}
- ${today?`<h2>Pencereler</h2><div class="card" style="padding:4px 16px">${row('Ders &amp; odak',w.focus)}${row('Spor',w.sport)}${row('Sıradaki öğün',w.meal)}</div>`:''}
- <h2>Günün özeti</h2><div class="card"><p style="margin:0 0 8px">${w.stab}</p>${w.brk.map(x=>`<small style="display:block;margin:4px 0">• ${x}</small>`).join('')}</div>
+ const today=dkey(S.day)===dkey(new Date()),M=fuelModel(),F=fuelNow(M,today),w=fuelWins(M,F,today),r=F.dflt;
+ S.fmR=M.rows;S.fdef=r;S.fw=today?w:null;
+ return`<div class="fh" role="status" aria-live="polite"><div class="fhn"><span id="frh">${r.u}</span><sup>%</sup></div><div class="fht"><b id="frs" style="color:var(--${r.st[1]})">${r.st[0]}</b><small id="frm">${frMeta(r)}</small></div></div>
+ ${fuelSvg(M,F,true)}
+ <small class="mute" style="display:block">Parmağını grafikte gezdir. Dolu çizgi geçmiş, kesikli çizgi tahmin; noktalar öğünler${M.cm.length?', kesikli halka kafein':''}${F.gaps.length?', taralı şerit açlık aralığı':''}.</small>
+ ${today?fstripHtml():''}
+ <h2>Günün akışı</h2>${fuelTimeline(M,F,w,today)}
  ${today?fbRow(F):''}
- <small class="mute" style="display:block;margin-top:10px">Öğün saatlerine, makrolara, öğün adlarından tahmin edilen lif dengesine ve dünün son öğününe göre genel bir tahmin. Kişiye özel ölçüm ya da tıbbi bilgi değildir; kendi hissin her zaman önce gelir.</small>`}
-const frShow=(sv,e)=>{const R=S.fmR;if(!R)return;const r=sv.getBoundingClientRect(),t=300+((e.clientX-r.left)/r.width*300-12)/276*1140;let b=R[0];R.forEach(w=>{if(Math.abs(w.t-t)<Math.abs(b.t-t))b=w});
- const X=12+(b.t-300)/1140*276,l=document.getElementById('frl'),o=document.getElementById('fro');if(l){l.setAttribute('x1',X);l.setAttribute('x2',X);l.style.display=''}if(o)o.textContent=frTxt(b)};
-['pointerdown','pointermove'].forEach(n=>app.addEventListener(n,e=>{const sv=e.target.closest?.('.fsvg');if(sv&&(n==='pointerdown'||e.buttons||e.pointerType==='touch'))frShow(sv,e)}));
+ <small class="mute" style="display:block;margin-top:14px">Öğün saatlerine, makrolara, öğün adlarından tahmin edilen sıvı ve lif yapısına, öğünler arası açlık süresine ve dünün son öğününe göre genel bir tahmin. Kişiye özel ölçüm ya da tıbbi bilgi değildir; kendi hissin her zaman önce gelir.</small>`}
+/* imleç: grafikte gezdirince büyük rakam, başlık ve alt satır anlık güncellenir; bırakınca yumuşakça "Şu an"a döner */
+let frDrag=false;
+function frAt(r){
+ const X=12+(r.t-300)/1140*276,l=document.getElementById('frl'),d=document.getElementById('frd');
+ if(l){l.style.opacity=1;l.style.transform=`translateX(${X}px)`}
+ if(d){d.style.opacity=1;d.style.transform=`translate(${X}px,${114-r.u}px)`}
+ const n=document.getElementById('frh'),s=document.getElementById('frs'),m=document.getElementById('frm');
+ if(n)n.textContent=r.u;if(s){s.textContent=r.st[0];s.style.color=`var(--${r.st[1]})`}if(m)m.textContent=frMeta(r)}
+function frRel(){
+ const r=S.fdef;if(!r)return;frAt(r);clearTimeout(S.frH);
+ S.frH=setTimeout(()=>{if(frDrag)return;const l=document.getElementById('frl'),d=document.getElementById('frd');if(l)l.style.opacity=0;if(d)d.style.opacity=0},450)}
+function frJump(t){
+ const R=S.fmR;if(!R)return;clearTimeout(S.frH);clearTimeout(S.frT);
+ frAt(R.reduce((b,r)=>Math.abs(r.t-t)<Math.abs(b.t-t)?r:b,R[0]));S.frT=setTimeout(()=>{if(!frDrag)frRel()},3500)}
+const frShow=(sv,e)=>{const R=S.fmR;if(!R)return;clearTimeout(S.frH);clearTimeout(S.frT);
+ const r=sv.getBoundingClientRect(),t=300+((e.clientX-r.left)/r.width*300-12)/276*1140;
+ frAt(R.reduce((b,w)=>Math.abs(w.t-t)<Math.abs(b.t-t)?w:b,R[0]))};
+app.addEventListener('pointerdown',e=>{const sv=e.target.closest?.('.fsvg');if(!sv)return;frDrag=true;try{sv.setPointerCapture(e.pointerId)}catch{}frShow(sv,e)});
+app.addEventListener('pointermove',e=>{if(!frDrag)return;const sv=app.querySelector('.fsvg');if(sv)frShow(sv,e)});
+['pointerup','pointercancel','lostpointercapture'].forEach(n=>app.addEventListener(n,()=>{if(!frDrag)return;frDrag=false;frRel()}));
 setInterval(()=>{if(S.me&&S.tab==='today')liveDraw()},300000);
 /* haftalık kör nokta kartı: haftada bir, sonuç saklanır */
 const weekKey=()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return dkey(d)};
