@@ -294,7 +294,6 @@ li.m.dim .swc>*{opacity:.4}
 </style></head>
 <body><div id="intro" aria-hidden="true"><div class="in-bg"></div><svg viewBox="0 0 132 132"><defs><clipPath id="inclip"><circle cx="66" cy="66" r="44"/></clipPath></defs><g clip-path="url(#inclip)"><g class="in-liq"><path class="in-wave" d="M16 16 q11.5 -5 23 0 t23 0 t23 0 t23 0 t23 0 t23 0 t23 0 t23 0 V130 H16 Z"/></g></g><circle class="in-track" cx="66" cy="66" r="54" fill="none" stroke-width="12"/><circle class="in-arc" cx="66" cy="66" r="54" fill="none" stroke-width="12" stroke-linecap="round" transform="rotate(-90 66 66)"/><circle class="in-dot" cx="66" cy="12" r="6"/></svg><b>Kalori</b></div><div id="app"><div class="boot" id="boot" role="status"><svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="28" fill="none" style="stroke:var(--soft)" stroke-width="8"/><path d="M36 8a28 28 0 0 1 24.2 14" fill="none" style="stroke:var(--acc)" stroke-width="8" stroke-linecap="round"/></svg><b>Kalori</b><small class="b5">Bağlantı yavaş görünüyor, biraz daha bekle...</small><small class="b15">Hâlâ açılmadıysa uygulamayı kapatıp tekrar aç.</small></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script src="config.js"></script>
 <script>
 const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -996,7 +995,7 @@ async function shrinkPair(f){
  const[blob,full]=await sizes(f,[[1024,.8],[2048,.8]]),b64=await blobB64(blob);if(!b64)throw new Error('b64');
  return{blob,full,b64,orig:f,url:URL.createObjectURL(blob)}}
 const freePh=a=>{(a?.photos||[]).forEach(p=>{try{URL.revokeObjectURL(p.url)}catch{}});if(a?.prepUrl){try{URL.revokeObjectURL(a.prepUrl)}catch{}}};
-const VER='v59';
+const VER='v61';
 const mm=x=>{const f=v=>Math.round(x.grams*(+v||0)/100);return dt('cp')+'protein '+f(x.protein_per_100g)+' g '+dt('cc')+'karb. '+f(x.carbs_per_100g)+' g '+dt('cf')+'yağ '+f(x.fat_per_100g)+' g'};
 const im=x=>{const u=unitOf(x);return(u?`≈ ${Math.round(x.grams)} g, `:'')+Math.round(x.grams*(+x.kcal_per_100g||0)/100)+' kcal, '+mm(x)};
 function tot(){const it=S.ai.res.items,s=k=>it.reduce((a,x)=>a+x.grams*(+x[k]||0)/100,0);return{kcal:s('kcal_per_100g'),p:s('protein_per_100g'),c:s('carbs_per_100g'),f:s('fat_per_100g')}}
@@ -1350,15 +1349,19 @@ async function askDay(){
 const EM=['👍','❤️','😋','💪'];
 function rxView(m){
  const l=S.rx?.id===m.id?S.rx.list:[],mine=l.find(x=>x.user_id===S.me.id)?.emoji;
- return`<div id="rx"><h2>Tepkiler</h2><div class="row" style="flex-wrap:wrap">${EM.map(e=>`<button class="btn ghost sm" style="${mine===e?'background:var(--acc);color:#fff':''}" data-act="rx" data-id="${e}">${e} ${l.filter(x=>x.emoji===e).length||''}</button>`).join('')}</div>${l.length?`<small class="mute" style="display:block;margin-top:8px">${l.map(x=>(x.user_id===S.me.id?'Sen':esc(S.names[x.user_id]||'?'))+' '+x.emoji).join(', ')}</small>`:''}${notesView(m)}</div>`}
+ return`<div id="rx"><h2>Tepkiler</h2><div class="row" style="flex-wrap:wrap">${EM.map(e=>`<button class="btn ghost sm" style="${mine===e?'background:var(--acc);color:#fff':''}" data-act="rx" data-id="${e}">${e} ${l.filter(x=>x.emoji===e).length||''}</button>`).join('')}</div>${l.length?`<small class="mute" style="display:block;margin-top:8px">${l.map(x=>(x.user_id===S.me.id?'Sen':esc(S.names[x.user_id]||'?'))+' '+esc(x.emoji)).join(', ')}</small>`:''}${notesView(m)}</div>`}
 async function loadRx(id){const{data}=await db.from('reactions').select('user_id,emoji').eq('meal_id',id);const{data:cm}=await db.from('comments').select('id,user_id,body,created_at').eq('meal_id',id).order('created_at');S.rx={id,list:data||[],cm:cm||[]};if(S.detail?.id!==id)return;
  const i=app.querySelector('#rx [name=t]'),val=i?.value,foc=i&&document.activeElement===i;
  if(!swap('rx',rxView(S.detail)))return render();
  const n=app.querySelector('#rx [name=t]');if(n&&val){n.value=val;if(foc)n.focus()}}
 /* barkod */
-let scanner=null;
+let scanner=null,qrLib=null;
+/* barkod kütüphanesi yalnızca ilk okutmada yüklenir */
+const loadQr=()=>window.Html5Qrcode?Promise.resolve():qrLib||=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js';s.onload=ok;s.onerror=()=>{s.remove();qrLib=null;no()};document.head.append(s)});
 async function stopScan(){try{await scanner?.stop();scanner?.clear()}catch{}scanner=null}
 async function startScan(){
+ try{await loadQr()}catch{return toast('Barkod okuyucu yüklenemedi. Bağlantını kontrol et ya da numarayı elle yaz.')}
+ if(!S.bc||scanner)return; /* yüklenirken pencere kapatıldıysa kamera açılmaz */
  try{const F=Html5QrcodeSupportedFormats;scanner=new Html5Qrcode('reader',{formatsToSupport:[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E],verbose:false});
   await scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:260,height:140}},async c=>{await stopScan();lookup(c)},()=>{})}
  catch{toast('Kamera açılamadı. Barkodu elle yazabilirsin.')}}
