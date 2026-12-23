@@ -8,6 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Kalori</title>
+<script>try{var t=localStorage.getItem('theme');if(t&&t!=='auto')document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
 :root{--bg:#EEF1EC;--ink:#14231F;--mute:#5E6E69;--card:#fff;--line:#DDE3DD;--acc:#3D3BC8;--sun:#FFB703;--over:#D9480F;color-scheme:light}
 *{box-sizing:border-box;margin:0}
@@ -280,8 +281,17 @@ li.m.dim .swc>*{opacity:.4}
 .ftl b{display:block;font-size:14px;font-weight:600}.ftl small{display:block;color:var(--mute);font-size:13px;margin-top:1px}
 .fcal{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);margin-top:18px;padding-top:12px}.fcal>span:first-child{font-size:14px}
 .chip.s{padding:6px 11px;font-size:13px;min-height:36px}
+#intro{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(90% 55% at 50% 42%,rgba(124,122,245,.14),transparent 70%),var(--bg);animation:inOut .4s ease 1.25s forwards}
+#intro svg{width:132px;height:132px;overflow:visible}
+.in-track{stroke:var(--soft)}.in-arc{stroke:var(--acc);stroke-dasharray:339.3;stroke-dashoffset:339.3;animation:inArc .95s cubic-bezier(.4,0,.2,1) .1s forwards}
+.in-liq{transform:translateY(100px);animation:inLiq 1.1s cubic-bezier(.2,.8,.2,1) .2s forwards}.in-wave{fill:var(--acc);opacity:.28;animation:wave 1.6s linear infinite}
+.in-dot{fill:var(--sun);opacity:0;transform-origin:66px 12px;animation:inDot .35s cubic-bezier(.2,1.6,.4,1) 1s forwards}
+#intro b{font:600 30px/1 ui-serif,"New York",Georgia,serif;letter-spacing:-.01em;opacity:0;animation:inName .5s cubic-bezier(.2,.8,.2,1) .45s forwards}
+@keyframes inArc{to{stroke-dashoffset:0}}@keyframes inLiq{to{transform:translateY(42px)}}@keyframes inDot{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:scale(1)}}
+@keyframes inName{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}@keyframes inOut{to{opacity:0;visibility:hidden;transform:scale(1.04)}}
+@media(prefers-reduced-motion:reduce){#intro{display:none}}
 </style></head>
-<body><div id="app"><div class="boot" id="boot" role="status"><svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="28" fill="none" style="stroke:var(--soft)" stroke-width="8"/><path d="M36 8a28 28 0 0 1 24.2 14" fill="none" style="stroke:var(--acc)" stroke-width="8" stroke-linecap="round"/></svg><b>Kalori</b><small class="b5">Bağlantı yavaş görünüyor, biraz daha bekle...</small><small class="b15">Hâlâ açılmadıysa uygulamayı kapatıp tekrar aç.</small></div></div>
+<body><div id="intro" aria-hidden="true"><svg viewBox="0 0 132 132"><defs><clipPath id="inclip"><circle cx="66" cy="66" r="44"/></clipPath></defs><g clip-path="url(#inclip)"><g class="in-liq"><path class="in-wave" d="M16 16 q11.5 -5 23 0 t23 0 t23 0 t23 0 t23 0 t23 0 t23 0 t23 0 V130 H16 Z"/></g></g><circle class="in-track" cx="66" cy="66" r="54" fill="none" stroke-width="10"/><circle class="in-arc" cx="66" cy="66" r="54" fill="none" stroke-width="10" stroke-linecap="round" transform="rotate(-90 66 66)"/><circle class="in-dot" cx="66" cy="12" r="6"/></svg><b>Kalori</b></div><div id="app"><div class="boot" id="boot" role="status"><svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="28" fill="none" style="stroke:var(--soft)" stroke-width="8"/><path d="M36 8a28 28 0 0 1 24.2 14" fill="none" style="stroke:var(--acc)" stroke-width="8" stroke-linecap="round"/></svg><b>Kalori</b><small class="b5">Bağlantı yavaş görünüyor, biraz daha bekle...</small><small class="b15">Hâlâ açılmadıysa uygulamayı kapatıp tekrar aç.</small></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script src="config.js"></script>
@@ -985,7 +995,7 @@ async function shrinkPair(f){
  const[blob,full]=await sizes(f,[[1024,.8],[2048,.8]]),b64=await blobB64(blob);if(!b64)throw new Error('b64');
  return{blob,full,b64,orig:f,url:URL.createObjectURL(blob)}}
 const freePh=a=>{(a?.photos||[]).forEach(p=>{try{URL.revokeObjectURL(p.url)}catch{}});if(a?.prepUrl){try{URL.revokeObjectURL(a.prepUrl)}catch{}}};
-const VER='v57';
+const VER='v58';
 const mm=x=>{const f=v=>Math.round(x.grams*(+v||0)/100);return dt('cp')+'protein '+f(x.protein_per_100g)+' g '+dt('cc')+'karb. '+f(x.carbs_per_100g)+' g '+dt('cf')+'yağ '+f(x.fat_per_100g)+' g'};
 const im=x=>{const u=unitOf(x);return(u?`≈ ${Math.round(x.grams)} g, `:'')+Math.round(x.grams*(+x.kcal_per_100g||0)/100)+' kcal, '+mm(x)};
 function tot(){const it=S.ai.res.items,s=k=>it.reduce((a,x)=>a+x.grams*(+x[k]||0)/100,0);return{kcal:s('kcal_per_100g'),p:s('protein_per_100g'),c:s('carbs_per_100g'),f:s('fat_per_100g')}}
@@ -2117,5 +2127,14 @@ app.addEventListener('touchmove',e=>{const t=e.touches[0];if(lpXY&&Math.hypot(t.
 app.addEventListener('touchend',e=>{lpStop();if(lpOn){lpOn=false;lastSwipe=Date.now();e.preventDefault()}},{passive:false});
 app.addEventListener('touchcancel',()=>{lpStop();lpOn=false});
 app.addEventListener('contextmenu',e=>{const c=e.target.closest('.swc');if(c){e.preventDefault();lpStop();lpOpen(c)}});
+/* ---------- v58: giriş animasyonu (CSS ile kendiliğinden kapanır; dokununca geçilir) ---------- */
+{const el=document.getElementById('intro');if(el){
+ const done=()=>el.remove();
+ /* solma başlarken Bugün ekranının halka ve makro dolumu baştan oynar, animasyonun arkasında kaybolmaz */
+ const replay=()=>{if(S.me&&S.tab==='today'){S.fxRing=true;S.liq=null;afterRender()}};
+ el.addEventListener('animationstart',e=>{if(e.target===el&&e.animationName==='inOut')replay()});
+ el.addEventListener('animationend',e=>{if(e.target===el&&e.animationName==='inOut')done()});
+ el.addEventListener('click',()=>{replay();done()});
+ setTimeout(done,3000)}}
 boot().catch(e=>{console.error(e);app.innerHTML='<div class="boot"><b>Açılamadı</b><small style="opacity:1;animation:none">Bir sorun oldu, bağlantını kontrol edip tekrar dene.</small><button class="btn" style="max-width:220px" onclick="location.reload()">Tekrar dene</button></div>'});
 </script></body></html>
